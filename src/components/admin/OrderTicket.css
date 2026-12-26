@@ -242,37 +242,19 @@
 }
 
 /* =============================================
-   IMPRESIÓN DIRECTA (sin ventana emergente)
-   La copia del ticket se monta en <body> como .ticket-print-root.
-   Al imprimir se oculta toda la app y se muestra solo el ticket.
+   IMPRESIÓN DEL TICKET
+   El ticket se imprime desde un iframe aislado que solo contiene el ticket,
+   por lo que estas reglas aplican únicamente a ese documento de impresión.
    ============================================= */
-.ticket-print-root {
-  display: none;
-}
-
 @media print {
   html,
   body {
     margin: 0 !important;
     padding: 0 !important;
-    width: 80mm !important;
-    max-width: 80mm !important;
     background: #fff !important;
-    overflow: visible !important;
   }
 
-  body.printing-ticket > *:not(.ticket-print-root) {
-    display: none !important;
-  }
-
-  body.printing-ticket > .ticket-print-root {
-    display: block !important;
-    width: 80mm !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  body.printing-ticket .ticket-print-root .ticket-container {
+  .ticket-container {
     width: 80mm !important;
     max-width: 80mm !important;
     margin: 0 !important;
@@ -282,10 +264,10 @@
     print-color-adjust: exact;
   }
 
-  body.printing-ticket .ticket-print-root .item-row,
-  body.printing-ticket .ticket-print-root .ticket-row,
-  body.printing-ticket .ticket-print-root .ticket-order-id,
-  body.printing-ticket .ticket-print-root .totals-section {
+  .item-row,
+  .ticket-row,
+  .ticket-order-id,
+  .totals-section {
     break-inside: avoid;
     page-break-inside: avoid;
   }
