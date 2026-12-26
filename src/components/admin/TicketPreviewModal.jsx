@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FiX, FiPrinter, FiDownload } from 'react-icons/fi';
 import html2canvas from 'html2canvas';
@@ -57,6 +58,16 @@ const TicketPreviewModal = ({ order, onClose }) => {
             printFrameRef.current = null;
         }
     }, []);
+
+    // Bloquea el scroll de la página (la tabla de pedidos puede ser muy larga)
+    useEffect(() => {
+        if (!order) return undefined;
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.body.style.overflow = previousOverflow;
+        };
+    }, [order]);
 
     if (!order) return null;
 
@@ -139,7 +150,9 @@ const TicketPreviewModal = ({ order, onClose }) => {
         }
     };
 
-    return (
+    // Se monta en <body> para que el overlay fixed quede anclado al viewport
+    // aunque la página (tabla de pedidos) sea muchísimo más alta que la pantalla.
+    return createPortal(
         <div className={styles.overlay} onClick={onClose}>
             <div className={styles.modal} onClick={e => e.stopPropagation()}>
                 <div className={styles.header}>
@@ -164,7 +177,8 @@ const TicketPreviewModal = ({ order, onClose }) => {
                     </button>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

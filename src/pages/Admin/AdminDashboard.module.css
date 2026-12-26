@@ -293,7 +293,9 @@
     display: flex;
     flex-direction: column;
     gap: 1.15rem;
-    animation: fadeUp 0.3s ease both;
+    /* backwards: al terminar no deja transform y los modales fixed quedan
+       anclados al viewport, no al alto de la tabla de pedidos */
+    animation: fadeUp 0.3s ease backwards;
 }
 
 .toolbar {

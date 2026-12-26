@@ -207,9 +207,13 @@ input, select, textarea { font-family: inherit; font-size: 1rem; color: var(--te
 
 .app > main { flex: 1; }
 
-/* Entrada suave de cada página */
+/* Entrada suave de cada página.
+   Usamos "backwards" y no "both": con "both" el transform final queda
+   aplicado para siempre y convierte a la página en el contenedor de los
+   position:fixed (modales/overlays), que quedan centrados en toda la
+   página (miles de px) en vez de en la pantalla. */
 .app > main > * {
-  animation: pageIn 0.55s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  animation: pageIn 0.55s cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
 }
 
 /* ---------- Buttons ---------- */
