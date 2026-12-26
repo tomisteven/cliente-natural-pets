@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiX, FiMail, FiLock, FiUser, FiArrowRight, FiEye, FiEyeOff, FiAlertCircle } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
@@ -26,6 +27,16 @@ const AuthModal = ({ isOpen, onClose }) => {
             setIsLogin(true);
             setShowPassword(false);
         }
+    }, [isOpen]);
+
+    // Bloquea el scroll de la página mientras el modal está abierto
+    useEffect(() => {
+        if (!isOpen) return undefined;
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.body.style.overflow = previousOverflow;
+        };
     }, [isOpen]);
 
     const handleChange = (e) => {
@@ -66,7 +77,9 @@ const AuthModal = ({ isOpen, onClose }) => {
         }
     };
 
-    return (
+    // Se monta en <body>: el header tiene backdrop-filter y sticky, lo que
+    // convertía al header en el contenedor del position:fixed y cortaba el modal.
+    return createPortal(
         <AnimatePresence>
             {isOpen && (
                 <motion.div
@@ -181,7 +194,8 @@ const AuthModal = ({ isOpen, onClose }) => {
                     </motion.div>
                 </motion.div>
             )}
-        </AnimatePresence>
+        </AnimatePresence>,
+        document.body
     );
 };
 
