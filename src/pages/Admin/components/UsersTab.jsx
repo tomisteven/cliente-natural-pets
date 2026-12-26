@@ -1,268 +1,249 @@
 import React, { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { FiPlus, FiEdit2, FiTrash2, FiCheck, FiX, FiUser, FiMail, FiShield, FiSearch } from 'react-icons/fi';
+import toast from 'react-hot-toast';
+import {
+    FiPlus, FiEdit2, FiTrash2, FiX, FiUser, FiMail, FiShield, FiSearch,
+    FiCheckCircle, FiSlash, FiUsers, FiAward, FiLock
+} from 'react-icons/fi';
 import authApi from '../../../api/auth.api';
 import styles from '../AdminDashboard.module.css';
+
+const EMPTY_FORM = { nombre: '', email: '', password: '', role: 'user' };
 
 const UsersTab = () => {
     const { users, loading, refreshData } = useOutletContext();
     const [showModal, setShowModal] = useState(false);
     const [editingUser, setEditingUser] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
-    const [formData, setFormData] = useState({
-        nombre: '',
-        email: '',
-        password: '',
-        role: 'user'
-    });
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        try {
-            if (editingUser) {
-                // Update user (don't send password if empty)
-                const updateData = { ...formData };
-                if (!updateData.password) delete updateData.password;
-                await authApi.updateUser(editingUser._id, updateData);
-            } else {
-                // Create new user
-                await authApi.createUser(formData);
-            }
-            refreshData();
-            closeModal();
-        } catch (error) {
-            alert(error.response?.data?.message || 'Error al guardar usuario');
-        }
-    };
-
-
-    const handleDelete = async (userId) => {
-        if (!window.confirm('¿Estás seguro de eliminar este usuario?')) return;
-        try {
-            await authApi.deleteUser(userId);
-            refreshData();
-        } catch (error) {
-            alert('Error al eliminar usuario');
-        }
-    };
-
-    const handleToggleStatus = async (userId) => {
-        try {
-            await authApi.toggleUserStatus(userId);
-            refreshData();
-        } catch (error) {
-            alert('Error al cambiar estado');
-        }
-    };
+    const [saving, setSaving] = useState(false);
+    const [formData, setFormData] = useState(EMPTY_FORM);
 
     const openCreateModal = () => {
         setEditingUser(null);
-        setFormData({ nombre: '', email: '', password: '', role: 'user' });
+        setFormData(EMPTY_FORM);
         setShowModal(true);
     };
 
     const openEditModal = (user) => {
         setEditingUser(user);
-        setFormData({
-            nombre: user.nombre,
-            email: user.email,
-            password: '',
-            role: user.role
-        });
+        setFormData({ nombre: user.nombre || '', email: user.email || '', password: '', role: user.role || 'user' });
         setShowModal(true);
     };
 
     const closeModal = () => {
         setShowModal(false);
         setEditingUser(null);
-        setFormData({ nombre: '', email: '', password: '', role: 'user' });
+        setFormData(EMPTY_FORM);
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (saving) return;
+        if (!editingUser && formData.password.length < 6) {
+            toast.error('La contraseña debe tener al menos 6 caracteres');
+            return;
+        }
+        if (editingUser && formData.password && formData.password.length < 6) {
+            toast.error('La nueva contraseña debe tener al menos 6 caracteres');
+            return;
+        }
+        setSaving(true);
+        try {
+            if (editingUser) {
+                const payload = {
+                    nombre: formData.nombre.trim(),
+                    email: formData.email.trim(),
+                    role: formData.role
+                };
+                if (formData.password) payload.password = formData.password;
+                await authApi.updateUser(editingUser._id, payload);
+                toast.success('Usuario actualizado');
+            } else {
+                await authApi.createUser({
+                    nombre: formData.nombre.trim(),
+                    email: formData.email.trim(),
+                    password: formData.password,
+                    role: formData.role
+                });
+                toast.success('Usuario creado');
+            }
+            await refreshData();
+            closeModal();
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Error al guardar el usuario');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleDelete = async (userId) => {
+        if (!window.confirm('¿Eliminar este usuario? Esta acción no se puede deshacer.')) return;
+        try {
+            await authApi.deleteUser(userId);
+            toast.success('Usuario eliminado');
+            refreshData();
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Error al eliminar usuario');
+        }
+    };
+
+    const handleToggleStatus = async (userId) => {
+        try {
+            await authApi.toggleUserStatus(userId);
+            toast.success('Estado actualizado');
+            refreshData();
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Error al cambiar el estado');
+        }
     };
 
     const filteredUsers = users.filter(user =>
-        user.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.email.toLowerCase().includes(searchTerm.toLowerCase())
+        (user.nombre || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (user.email || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    if (loading) {
-        return <div className={styles.loader}>Cargando usuarios...</div>;
-    }
+    const activeCount = users.filter(u => u.isActive).length;
+    const adminCount = users.filter(u => u.role === 'admin').length;
 
     return (
         <div className={styles.tabContent}>
-            <div className={styles.tabHeader}>
-                <div>
-                    <h2>Gestión de Usuarios Mayoristas</h2>
-                    <p className={styles.tabSubtitle}>Crea y administra cuentas para tus clientes mayoristas</p>
-                </div>
-                <button className="premium-btn" onClick={openCreateModal}>
-                    <FiPlus /> Nuevo Usuario
-                </button>
-            </div>
-
-            {/* Search */}
-            <div className={styles.searchContainer} style={{ marginBottom: '2rem' }}>
-                <FiSearch className={styles.searchIcon} />
-                <input
-                    type="text"
-                    placeholder="Buscar por nombre o email..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className={styles.searchInput}
-                />
-            </div>
-
-            {/* Stats */}
-            <div className={styles.statsGrid} style={{ marginBottom: '2rem' }}>
+            <div className={styles.statsGrid}>
                 <div className={styles.statCard}>
-                    <div className={styles.statIcon} style={{ background: 'linear-gradient(135deg, var(--accent-color), #d4a855)' }}>
-                        <FiUser />
-                    </div>
+                    <span className={`${styles.statIcon} ${styles.statIconBlue}`}><FiUsers /></span>
                     <div className={styles.statInfo}>
                         <span className={styles.statValue}>{users.length}</span>
-                        <span className={styles.statLabel}>Total Usuarios</span>
+                        <span className={styles.statLabel}>Usuarios totales</span>
                     </div>
                 </div>
                 <div className={styles.statCard}>
-                    <div className={styles.statIcon} style={{ background: 'linear-gradient(135deg, #22c55e, #16a34a)' }}>
-                        <FiCheck />
-                    </div>
+                    <span className={`${styles.statIcon} ${styles.statIconGreen}`}><FiCheckCircle /></span>
                     <div className={styles.statInfo}>
-                        <span className={styles.statValue}>{users.filter(u => u.isActive).length}</span>
-                        <span className={styles.statLabel}>Activos</span>
+                        <span className={styles.statValue}>{activeCount}</span>
+                        <span className={styles.statLabel}>Cuentas activas</span>
                     </div>
                 </div>
                 <div className={styles.statCard}>
-                    <div className={styles.statIcon} style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)' }}>
-                        <FiX />
-                    </div>
+                    <span className={`${styles.statIcon} ${styles.statIconAmber}`}><FiShield /></span>
                     <div className={styles.statInfo}>
-                        <span className={styles.statValue}>{users.filter(u => !u.isActive).length}</span>
-                        <span className={styles.statLabel}>Inactivos</span>
-                    </div>
-                </div>
-                <div className={styles.statCard}>
-                    <div className={styles.statIcon} style={{ background: 'linear-gradient(135deg, #8b5cf6, #7c3aed)' }}>
-                        <FiShield />
-                    </div>
-                    <div className={styles.statInfo}>
-                        <span className={styles.statValue}>{users.filter(u => u.role === 'admin').length}</span>
+                        <span className={styles.statValue}>{adminCount}</span>
                         <span className={styles.statLabel}>Administradores</span>
                     </div>
                 </div>
             </div>
 
-            {/* Users Table */}
-            <div className={styles.tableContainer}>
-                <table className={styles.table}>
-                    <thead>
-                        <tr>
-                            <th>Usuario</th>
-                            <th>Email</th>
-                            <th>Contraseña</th>
-                            <th>Rol</th>
-                            <th>Puntos</th>
-                            <th>Estado</th>
-                            <th>Registro</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {filteredUsers.map(user => (
-                            <tr key={user._id}>
-                                <td>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+            <div className={styles.toolbar}>
+                <div className={styles.searchBox}>
+                    <FiSearch className={styles.searchIcon} />
+                    <input
+                        type="text"
+                        placeholder="Buscar por nombre o email..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className={styles.searchInput}
+                        aria-label="Buscar usuarios"
+                    />
+                    {searchTerm && (
+                        <button type="button" className={styles.clearSearch} onClick={() => setSearchTerm('')} aria-label="Limpiar">
+                            <FiX />
+                        </button>
+                    )}
+                </div>
+                <button type="button" className="premium-btn" onClick={openCreateModal}>
+                    <FiPlus /> Nuevo usuario
+                </button>
+            </div>
 
-                                        <span style={{ fontWeight: '600' }}>{user.nombre}</span>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-                                        {user.email}
-                                    </span>
-                                </td>
-                                <td>
-                                    <code style={{
-                                        background: 'rgba(255,255,255,0.1)',
-                                        padding: '0.3rem 0.5rem',
-                                        borderRadius: '4px',
-                                        fontSize: '0.8rem',
-                                        color: 'var(--accent-color)'
-                                    }}>
-                                        {user.plainPassword || '••••••'}
-                                    </code>
-                                </td>
-                                <td>
-                                    <span className={`${styles.badge} ${user.role === 'admin' ? styles.badgeAdmin : styles.badgeUser}`}>
-                                        {user.role === 'admin' ? 'Admin' : 'Usuario'}
-                                    </span>
-                                </td>
-                                <td>
-                                    <span style={{ color: 'var(--accent-color)', fontWeight: '600' }}>
-                                        {user.points || 0} pts
-                                    </span>
-                                </td>
-                                <td>
-                                    <button
-                                        className={`${styles.statusBtn} ${user.isActive ? styles.statusActive : styles.statusInactive}`}
-                                        onClick={() => handleToggleStatus(user._id)}
-                                    >
-                                        {user.isActive ? <><FiCheck /></> : <><FiX /></>}
-                                    </button>
-                                </td>
-                                <td>
-                                    <span style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
-                                        {new Date(user.createdAt).toLocaleDateString('es-AR')}
-                                    </span>
-                                </td>
-                                <td>
-                                    <div className={styles.actionBtns}>
+            {loading ? (
+                <div className="loader">Cargando usuarios...</div>
+            ) : filteredUsers.length === 0 ? (
+                <div className={styles.emptyState}>
+                    <FiUser />
+                    <h3>No se encontraron usuarios</h3>
+                    <p>Probá con otra búsqueda o creá un usuario nuevo.</p>
+                </div>
+            ) : (
+                <div className={styles.tableWrap}>
+                    <table className={styles.table}>
+                        <thead>
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Email</th>
+                                <th>Rol</th>
+                                <th>Puntos</th>
+                                <th>Estado</th>
+                                <th>Registro</th>
+                                <th className={styles.actionsCol}>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {filteredUsers.map(user => (
+                                <tr key={user._id}>
+                                    <td>
+                                        <div className={styles.userCell}>
+                                            <span className={styles.userAvatarSmall}>{user.nombre?.charAt(0)?.toUpperCase()}</span>
+                                            <strong>{user.nombre}</strong>
+                                        </div>
+                                    </td>
+                                    <td><span className={styles.subText}>{user.email}</span></td>
+                                    <td>
+                                        <span className={`${styles.roleBadge} ${user.role === 'admin' ? styles.roleAdmin : styles.roleUser}`}>
+                                            {user.role === 'admin' ? 'Admin' : 'Cliente'}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span className={styles.pointsChip}><FiAward /> {user.points || 0}</span>
+                                    </td>
+                                    <td>
                                         <button
-                                            className={styles.editBtn}
-                                            onClick={() => openEditModal(user)}
-                                            title="Editar"
+                                            type="button"
+                                            className={`${styles.statusToggle} ${user.isActive ? styles.statusOn : styles.statusOff}`}
+                                            onClick={() => handleToggleStatus(user._id)}
+                                            title={user.isActive ? 'Desactivar cuenta' : 'Activar cuenta'}
                                         >
-                                            <FiEdit2 />
+                                            {user.isActive ? <FiCheckCircle /> : <FiSlash />}
+                                            {user.isActive ? 'Activo' : 'Inactivo'}
                                         </button>
-                                        {user.role !== 'admin' && (
+                                    </td>
+                                    <td><span className={styles.subText}>{new Date(user.createdAt).toLocaleDateString('es-AR')}</span></td>
+                                    <td className={styles.actionsCol}>
+                                        <div className={styles.rowActions}>
+                                            <button type="button" className={styles.editBtn} onClick={() => openEditModal(user)} title="Editar usuario">
+                                                <FiEdit2 />
+                                            </button>
                                             <button
+                                                type="button"
                                                 className={styles.deleteBtn}
                                                 onClick={() => handleDelete(user._id)}
-                                                title="Eliminar"
+                                                title="Eliminar usuario"
+                                                disabled={user.role === 'admin'}
                                             >
                                                 <FiTrash2 />
                                             </button>
-                                        )}
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
 
-                {filteredUsers.length === 0 && (
-                    <div className={styles.emptyState}>
-                        <FiUser style={{ fontSize: '3rem', opacity: 0.3 }} />
-                        <p>No se encontraron usuarios</p>
-                    </div>
-                )}
-            </div>
-
-            {/* Modal */}
             {showModal && (
                 <div className={styles.modalOverlay} onClick={closeModal}>
-                    <div className={styles.modal} onClick={e => e.stopPropagation()}>
+                    <div className={styles.modal} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
                         <div className={styles.modalHeader}>
-                            <h3>{editingUser ? 'Editar Usuario' : 'Nuevo Usuario Mayorista'}</h3>
-                            <button className={styles.closeBtn} onClick={closeModal}>
+                            <div>
+                                <h3>{editingUser ? 'Editar usuario' : 'Nuevo usuario'}</h3>
+                                <p>{editingUser ? 'Actualizá los datos o la contraseña del usuario.' : 'Creá una cuenta para un cliente o administrador.'}</p>
+                            </div>
+                            <button type="button" className={styles.modalClose} onClick={closeModal} aria-label="Cerrar">
                                 <FiX />
                             </button>
                         </div>
-                        <form onSubmit={handleSubmit}>
+
+                        <form onSubmit={handleSubmit} className={styles.modalForm}>
                             <div className={styles.formGroup}>
-                                <label>
-                                    <FiUser style={{ marginRight: '0.5rem' }} />
-                                    Nombre Completo
-                                </label>
+                                <label><FiUser /> Nombre completo</label>
                                 <input
                                     type="text"
                                     value={formData.nombre}
@@ -271,11 +252,9 @@ const UsersTab = () => {
                                     placeholder="Ej: Juan Pérez"
                                 />
                             </div>
+
                             <div className={styles.formGroup}>
-                                <label>
-                                    <FiMail style={{ marginRight: '0.5rem' }} />
-                                    Email
-                                </label>
+                                <label><FiMail /> Email</label>
                                 <input
                                     type="email"
                                     value={formData.email}
@@ -284,38 +263,35 @@ const UsersTab = () => {
                                     placeholder="ejemplo@email.com"
                                 />
                             </div>
-                            <div className={styles.formGroup}>
-                                <label>
-                                    🔐 Contraseña {editingUser && '(dejar vacío para no cambiar)'}
-                                </label>
-                                <input
-                                    type="password"
-                                    value={formData.password}
-                                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                                    required={!editingUser}
-                                    placeholder={editingUser ? '••••••' : 'Mínimo 6 caracteres'}
-                                    minLength={editingUser ? 0 : 6}
-                                />
+
+                            <div className={styles.row}>
+                                <div className={styles.formGroup}>
+                                    <label><FiLock /> {editingUser ? 'Nueva contraseña (opcional)' : 'Contraseña'}</label>
+                                    <input
+                                        type="password"
+                                        value={formData.password}
+                                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                                        required={!editingUser}
+                                        placeholder={editingUser ? 'Dejar vacío para no cambiar' : 'Mínimo 6 caracteres'}
+                                        minLength={editingUser && !formData.password ? undefined : 6}
+                                    />
+                                </div>
+                                <div className={styles.formGroup}>
+                                    <label><FiShield /> Rol</label>
+                                    <select
+                                        value={formData.role}
+                                        onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                                    >
+                                        <option value="user">Cliente</option>
+                                        <option value="admin">Administrador</option>
+                                    </select>
+                                </div>
                             </div>
-                            <div className={styles.formGroup}>
-                                <label>
-                                    <FiShield style={{ marginRight: '0.5rem' }} />
-                                    Rol
-                                </label>
-                                <select
-                                    value={formData.role}
-                                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                                >
-                                    <option value="user">Usuario (Mayorista)</option>
-                                    <option value="admin">Administrador</option>
-                                </select>
-                            </div>
+
                             <div className={styles.modalActions}>
-                                <button type="button" className="outline-btn" onClick={closeModal}>
-                                    Cancelar
-                                </button>
-                                <button type="submit" className="premium-btn">
-                                    {editingUser ? 'Guardar Cambios' : 'Crear Usuario'}
+                                <button type="button" className="outline-btn" onClick={closeModal}>Cancelar</button>
+                                <button type="submit" className="premium-btn" disabled={saving}>
+                                    {saving ? 'Guardando...' : editingUser ? 'Guardar cambios' : 'Crear usuario'}
                                 </button>
                             </div>
                         </form>

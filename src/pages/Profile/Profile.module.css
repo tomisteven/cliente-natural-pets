@@ -1,318 +1,561 @@
 .page {
-    padding: 158px 0 80px;
-    min-height: 100vh;
+    padding: 2.25rem 0 4.5rem;
+    background: var(--bg-color);
 }
 
-.profileGrid {
+.pageHeader { margin-bottom: 1.75rem; }
+
+.eyebrow {
+    display: inline-block;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--secondary-color);
+    margin-bottom: 0.5rem;
+}
+
+.pageTitle {
+    font-size: clamp(2rem, 4vw, 2.9rem);
+    font-weight: 900;
+    letter-spacing: -0.025em;
+    margin-bottom: 0.45rem;
+}
+
+.pageSubtitle {
+    color: var(--text-secondary);
+    font-size: 0.96rem;
+}
+
+.layout {
     display: grid;
-    grid-template-columns: 300px 1fr;
-    gap: 3rem;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
 }
 
+/* ---------- Sidebar ---------- */
 .sidebar {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 0.35rem;
+    padding: 1.4rem;
+    background: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: 22px;
+    box-shadow: var(--shadow-sm);
+    position: sticky;
+    top: 105px;
 }
 
 .userCard {
-    background-color: var(--card-bg);
-    padding: 2.5rem;
-    border: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     text-align: center;
-    border-radius: 20px;
+    padding-bottom: 1.1rem;
+    margin-bottom: 0.6rem;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .avatar {
-    width: 80px;
-    height: 80px;
-    background: var(--accent-color);
-    color: var(--bg-color);
+    width: 66px;
+    height: 66px;
     border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 2rem;
-    font-weight: 700;
-    margin: 0 auto 1.5rem;
+    display: grid;
+    place-items: center;
+    margin-bottom: 0.65rem;
+    background: linear-gradient(135deg, var(--accent-strong), var(--accent-color));
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 800;
+    box-shadow: var(--shadow-accent);
 }
 
 .userName {
-    font-size: 1.5rem;
-    margin-bottom: 0.25rem;
+    font-size: 1.08rem;
+    font-weight: 800;
+    line-height: 1.25;
 }
 
 .userEmail {
-    color: var(--text-secondary);
-    font-size: 0.9rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    word-break: break-all;
+    margin: 0.15rem 0 0.5rem;
+}
+
+.roleBadge {
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background: var(--secondary-soft);
+    color: var(--secondary-color);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
 .nav {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.25rem;
 }
 
 .navItem {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    padding: 1rem 1.5rem;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.7rem 0.8rem;
     border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
     color: var(--text-secondary);
-    font-weight: 500;
-    transition: var(--transition-smooth);
     text-align: left;
 }
 
 .navItem:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface-2);
     color: var(--text-primary);
 }
 
-.navItem.active {
-    background: rgba(197, 160, 89, 0.1);
-    color: var(--accent-color);
+.navActive,
+.navActive:hover {
+    background: var(--accent-soft);
+    color: var(--accent-hover);
 }
 
 .logoutBtn {
-    margin-top: 2rem;
     display: flex;
     align-items: center;
-    gap: 1rem;
-    padding: 1rem 1.5rem;
-    color: #ef4444;
+    gap: 0.55rem;
+    margin-top: 0.7rem;
+    padding: 0.7rem 0.8rem;
+    border-radius: 12px;
+    font-size: 0.85rem;
     font-weight: 600;
+    color: var(--danger);
 }
 
-.content {
+.logoutBtn:hover { background: var(--danger-soft); }
+
+/* ---------- Contenido ---------- */
+.content { min-width: 0; }
+
+.profileTab {
     display: flex;
     flex-direction: column;
-    gap: 2.5rem;
-}
-
-.loyaltySection {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
+    gap: 1.1rem;
 }
 
 .pointsCard {
-    background: linear-gradient(135deg, var(--accent-color), #8e7345);
-    padding: 2.5rem;
-    border-radius: 24px;
-    color: var(--bg-color);
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-}
-
-.pointsHeader {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    font-weight: 600;
+    gap: 1.2rem;
+    padding: clamp(1.3rem, 2.5vw, 1.75rem);
+    border-radius: 22px;
+    background:
+        radial-gradient(420px 200px at 100% 0%, rgba(251, 146, 60, 0.26), transparent 65%),
+        radial-gradient(320px 220px at 0% 100%, rgba(56, 189, 248, 0.24), transparent 62%),
+        linear-gradient(135deg, #061426 0%, #0c2f55 60%, #071b33 100%);
+    border: 1px solid rgba(125, 211, 252, 0.24);
+    box-shadow: var(--shadow-md);
+    color: #fff;
+}
+
+.pointsIcon {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    background: rgba(249, 115, 22, 0.18);
+    border: 1px solid rgba(249, 115, 22, 0.4);
+    color: #fdba74;
+    font-size: 1.7rem;
+}
+
+.pointsLabel {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.6);
+    margin-bottom: 0.15rem;
 }
 
 .pointsValue {
-    font-size: 3.5rem;
-    font-weight: 700;
+    display: block;
+    font-family: var(--font-display);
+    font-size: 2.4rem;
+    font-weight: 900;
+    line-height: 1;
+    color: #fdba74;
+    margin-bottom: 0.35rem;
 }
 
-.pointsInfo {
-    font-size: 0.9rem;
-    opacity: 0.9;
+.pointsInfo p {
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.72);
+    max-width: 520px;
 }
 
-.infoCard {
-    background: var(--card-bg);
-    padding: 2rem;
-    border-radius: 24px;
+.infoCard,
+.benefitsCard,
+.ordersTab {
+    padding: clamp(1.2rem, 2.4vw, 1.6rem);
+    background: var(--surface);
     border: 1px solid var(--border-color);
+    border-radius: 22px;
+    box-shadow: var(--shadow-sm);
 }
 
-.cardTitle {
-    font-size: 1.2rem;
-    margin-bottom: 1.5rem;
+.cardHead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.2rem;
 }
 
-.benefitsList {
+.cardHead h3 {
+    font-size: 1.15rem;
+    font-weight: 800;
+    margin-bottom: 0.2rem;
+}
+
+.cardHead p {
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+}
+
+.infoGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.infoItem {
+    padding: 0.9rem 1rem;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-color);
+    min-width: 0;
+}
+
+.infoLabel {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+}
+
+.infoItem p {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    word-break: break-word;
+}
+
+.valueRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+}
+
+.editLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--accent-hover);
+    white-space: nowrap;
+}
+
+.editLink:hover { text-decoration: underline; }
+
+.editRow {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.editInput {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 0.65rem;
+    border-radius: 10px;
+    border: 1px solid var(--accent-color);
+    background: var(--input-bg);
+    font-size: 0.88rem;
+    outline: none;
+}
+
+.saveBtn,
+.cancelBtn {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    font-size: 0.9rem;
+}
+
+.saveBtn { background: var(--success-soft); color: var(--success); }
+.saveBtn:hover:not(:disabled) { background: var(--success); color: #fff; }
+.cancelBtn { background: var(--danger-soft); color: var(--danger); }
+.cancelBtn:hover { background: var(--danger); color: #fff; }
+
+.benefitsCard h3 {
+    font-size: 1.05rem;
+    font-weight: 800;
+    margin-bottom: 0.8rem;
+}
+
+.benefitsCard ul {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 0.55rem;
 }
 
-.benefitItem {
+.benefitsCard li {
     display: flex;
-    align-items: center;
-    gap: 1rem;
-    font-size: 0.9rem;
+    align-items: flex-start;
+    gap: 0.55rem;
+    font-size: 0.88rem;
     color: var(--text-secondary);
+    line-height: 1.5;
 }
 
-.benefitDot {
-    width: 6px;
-    height: 6px;
-    background: var(--accent-color);
-    border-radius: 50%;
+.benefitsCard li svg {
+    flex-shrink: 0;
+    margin-top: 0.2rem;
+    color: var(--success);
 }
 
-.detailsSection {
-    background: var(--card-bg);
-    padding: 2.5rem;
-    border-radius: 24px;
-    border: 1px solid var(--border-color);
-}
-
-.sectionTitle {
-    font-size: 1.2rem;
-    margin-bottom: 2rem;
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 1rem;
-}
-
-.detailsGrid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2rem;
-}
-
-.detailItem label {
-    display: block;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-    margin-bottom: 0.5rem;
-}
-
-.detailItem p {
-    font-size: 1.1rem;
-    font-weight: 500;
-}
-
-.orderCard {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
-    border-radius: 16px;
-    overflow: hidden;
-    margin-bottom: 1rem;
-}
-
-.orderHeader {
-    padding: 1.5rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-
-.orderHeader:hover {
-    background: rgba(255, 255, 255, 0.02);
-}
-
-.orderMainInfo {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-}
-
-.orderMainInfo svg {
-    color: var(--accent-color);
-    font-size: 1.2rem;
-}
-
-.orderDate {
-    display: block;
-    font-size: 0.9rem;
-    font-weight: 600;
-}
-
-.orderStatus {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    background: rgba(197, 160, 89, 0.1);
-    color: var(--accent-color);
-    padding: 0.2rem 0.6rem;
-    border-radius: 4px;
-    margin-top: 0.25rem;
-    display: inline-block;
-}
-
-.orderStatus[data-status="cancelado"] {
-    background: rgba(239, 68, 68, 0.1);
-    color: #ef4444;
-}
-
-.orderTotalInfo {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-}
-
-.orderTotal {
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
-.orderDetails {
-    padding: 0 1.5rem 1.5rem;
-    border-top: 1px solid var(--border-color);
-    background: rgba(0, 0, 0, 0.2);
-}
-
-.itemsGrid {
-    padding: 1.5rem 0;
+/* ---------- Pedidos ---------- */
+.ordersList {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    border-bottom: 1px solid var(--border-color);
 }
+
+.orderCard {
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    background: var(--surface-2);
+    overflow: hidden;
+    transition: var(--transition-smooth);
+}
+
+.orderOpen { border-color: var(--accent-color); }
+
+.orderHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.95rem 1rem;
+    text-align: left;
+}
+
+.orderHeader:hover { background: var(--accent-soft); }
+
+.orderMain {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 0;
+}
+
+.orderIcon {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+    font-size: 1rem;
+}
+
+.orderMain strong {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    line-height: 1.25;
+}
+
+.orderMain span:not(.orderIcon) {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+.orderRight {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+
+.statusBadge {
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: var(--surface-3);
+    color: var(--text-secondary);
+}
+
+.statusBadge[data-status='pendiente'] { background: var(--secondary-soft); color: var(--secondary-color); }
+.statusBadge[data-status='procesando'] { background: var(--accent-soft); color: var(--accent-hover); }
+.statusBadge[data-status='enviado'] { background: rgba(139, 92, 246, 0.16); color: #a78bfa; }
+.statusBadge[data-status='entregado'] { background: var(--success-soft); color: var(--success); }
+.statusBadge[data-status='cancelado'] { background: var(--danger-soft); color: var(--danger); }
+
+.orderTotal {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.orderDetails { border-top: 1px solid var(--border-color); background: var(--surface); }
+
+.orderDetailsInner { padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
+
+.itemsList { display: flex; flex-direction: column; gap: 0.5rem; }
 
 .orderItem {
     display: flex;
+    align-items: flex-start;
     justify-content: space-between;
-    font-size: 0.9rem;
-    color: var(--text-secondary);
+    gap: 0.75rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: 10px;
+    background: var(--surface-2);
 }
 
-.orderFooterInfo {
-    padding-top: 1rem;
+.orderItem span {
+    display: block;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.35;
+}
+
+.orderItem small {
+    display: block;
+    margin-top: 0.12rem;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.orderItem strong {
+    font-size: 0.84rem;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--text-primary);
+}
+
+.orderMeta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+
+.metaBlock {
+    padding: 0.8rem 0.9rem;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-color);
+}
+
+.metaBlock h5 {
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.45rem;
+}
+
+.metaBlock p {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin-bottom: 0.25rem;
+}
+
+.metaBlock p svg { flex-shrink: 0; margin-top: 0.15rem; }
+
+.totalsMini {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-}
-
-.orderFooterInfo p {
-    font-size: 0.85rem;
+    gap: 0.2rem;
+    margin-top: 0.45rem;
+    padding-top: 0.45rem;
+    border-top: 1px dashed var(--border-strong);
+    font-size: 0.78rem;
     color: var(--text-secondary);
 }
 
-.discountUsed {
-    color: var(--accent-color) !important;
-    font-weight: 600;
-}
+.totalsMini .discount { color: var(--success); }
+.totalsMini .surcharge { color: var(--warning); }
+.totalsMini strong { color: var(--text-primary); font-size: 0.88rem; margin-top: 0.15rem; }
 
 .emptyOrders {
-    text-align: center;
-    padding: 4rem 2rem;
-    background: var(--card-bg);
-    border-radius: 24px;
-    border: 1px dashed var(--border-color);
-    color: var(--text-secondary);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1rem;
+    gap: 0.55rem;
+    text-align: center;
+    padding: 2.5rem 1rem;
 }
 
-@media (max-width: 992px) {
-    .profileGrid {
-        grid-template-columns: 1fr;
-    }
+.emptyOrders > svg {
+    font-size: 2.6rem;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+}
 
-    .loyaltySection {
-        grid-template-columns: 1fr;
-    }
+.emptyOrders h4 { font-size: 1.1rem; font-weight: 800; }
+.emptyOrders p { font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 0.7rem; }
+
+@media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .nav { flex-direction: row; flex-wrap: wrap; }
+    .navItem { width: auto; flex: 1 1 160px; justify-content: center; }
+    .logoutBtn { justify-content: center; }
+}
+
+@media (max-width: 600px) {
+    .infoGrid { grid-template-columns: 1fr; }
+    .orderMeta { grid-template-columns: 1fr; }
+    .orderHeader { flex-direction: column; align-items: flex-start; gap: 0.65rem; }
+    .orderRight { width: 100%; justify-content: space-between; }
+    .pointsCard { flex-direction: column; align-items: flex-start; gap: 0.8rem; }
 }

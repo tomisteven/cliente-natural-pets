@@ -1,0 +1,89 @@
+.thumb {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2);
+}
+
+.image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Fondo ilustrado cuando no hay foto */
+.fallback {
+    flex-direction: column;
+    gap: 0.55rem;
+    color: #fff;
+    isolation: isolate;
+    background:
+        radial-gradient(120% 90% at 85% 15%, rgba(255, 255, 255, 0.16), transparent 55%),
+        linear-gradient(140deg, #0a2540 0%, #0e4a7a 48%, #061a2e 100%);
+}
+
+.fallback::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.6px);
+    background-size: 22px 22px;
+    opacity: 0.55;
+    z-index: -1;
+}
+
+.dog {
+    background:
+        radial-gradient(120% 90% at 85% 15%, rgba(251, 146, 60, 0.45), transparent 58%),
+        linear-gradient(140deg, #0a2c4d 0%, #0f6fb0 52%, #061c33 100%);
+}
+
+.cat {
+    background:
+        radial-gradient(120% 90% at 15% 10%, rgba(165, 243, 252, 0.36), transparent 55%),
+        linear-gradient(140deg, #06283d 0%, #0e88b8 55%, #041a29 100%);
+}
+
+.accessory {
+    background:
+        radial-gradient(120% 90% at 80% 20%, rgba(253, 186, 116, 0.44), transparent 55%),
+        linear-gradient(140deg, #3b1f0b 0%, #c2601a 55%, #2a1408 100%);
+}
+
+.glow {
+    position: absolute;
+    width: 62%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 70%);
+    top: -18%;
+    right: -12%;
+    pointer-events: none;
+}
+
+.icon {
+    font-size: clamp(2.6rem, 4.6vw, 3.8rem);
+    color: rgba(255, 255, 255, 0.94);
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.35));
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.thumb:hover .icon {
+    transform: scale(1.08) rotate(-4deg);
+}
+
+.label {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+    text-align: center;
+    padding: 0 1rem;
+}

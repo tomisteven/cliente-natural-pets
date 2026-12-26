@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { FiEdit, FiTrash2, FiCheckSquare, FiSquare, FiSearch, FiX } from 'react-icons/fi';
+import {
+    FiEdit, FiTrash2, FiSearch, FiX, FiPackage, FiChevronLeft, FiChevronRight,
+    FiToggleLeft, FiToggleRight, FiMoreVertical, FiArrowUp, FiArrowDown, FiChevronsUp, FiMove
+} from 'react-icons/fi';
 import { formatCurrency } from '../../../utils/currencyFormatter';
+import { canSellByKilo, getKiloPrice } from '../../../utils/pricing';
+import ProductThumb from '../../../components/ProductThumb/ProductThumb';
 import styles from '../AdminDashboard.module.css';
 
 const ProductsTab = () => {
@@ -10,6 +15,9 @@ const ProductsTab = () => {
         categories,
         loading,
         onDeleteProduct,
+        onToggleProductStatus,
+        onReorderProducts,
+        onMoveProductTop,
         onBulkCategoryUpdate,
         adminProductPage,
         adminTotalPages,
@@ -19,256 +27,424 @@ const ProductsTab = () => {
         onSearchSubmit
     } = useOutletContext();
 
-    const [selectedProductIds, setSelectedProductIds] = useState([]);
+    const [selectedIds, setSelectedIds] = useState([]);
     const [selectedCategory, setSelectedCategory] = useState('');
     const [isUpdating, setIsUpdating] = useState(false);
     const [searchInput, setSearchInput] = useState(adminSearch || '');
-    const searchTimeoutRef = useRef(null);
+    const [draggedIndex, setDraggedIndex] = useState(null);
+    const [overIndex, setOverIndex] = useState(null);
+    const [savingOrder, setSavingOrder] = useState(false);
+    const debounceRef = useRef(null);
 
-    // Update search input when adminSearch changes from outside (e.g. initial load)
     useEffect(() => {
         setSearchInput(adminSearch || '');
     }, [adminSearch]);
 
-    const handleSearchChange = (e) => {
-        const newValue = e.target.value;
-        setSearchInput(newValue);
-        
-        // Debounce search to avoid spamming the API
-        if (searchTimeoutRef.current) {
-            clearTimeout(searchTimeoutRef.current);
-        }
-        
-        searchTimeoutRef.current = setTimeout(() => {
-            onSearchSubmit(newValue);
-        }, 300); // 300ms delay
+    // Limpiar selección cuando cambia la página o la búsqueda
+    useEffect(() => {
+        setSelectedIds([]);
+    }, [adminProductPage, adminSearch]);
+
+    useEffect(() => {
+        setDraggedIndex(null);
+        setOverIndex(null);
+    }, [products]);
+
+    useEffect(() => () => clearTimeout(debounceRef.current), []);
+
+    const triggerSearch = (value) => {
+        clearTimeout(debounceRef.current);
+        debounceRef.current = setTimeout(() => onSearchSubmit(value), 350);
     };
 
-    const handleSearch = (e) => {
+    const handleSearchChange = (e) => {
+        const value = e.target.value;
+        setSearchInput(value);
+        triggerSearch(value);
+    };
+
+    const handleSearchSubmit = (e) => {
         e.preventDefault();
-        // Clear timeout if form is submitted manually
-        if (searchTimeoutRef.current) {
-            clearTimeout(searchTimeoutRef.current);
-        }
+        clearTimeout(debounceRef.current);
         onSearchSubmit(searchInput);
     };
 
     const handleClearSearch = () => {
         setSearchInput('');
-        if (searchTimeoutRef.current) {
-            clearTimeout(searchTimeoutRef.current);
-        }
+        clearTimeout(debounceRef.current);
         onSearchSubmit('');
     };
 
-    if (loading) {
-        return <div className={styles.loader}>Cargando productos...</div>;
-    }
+    const allSelected = products.length > 0 && products.every(p => selectedIds.includes(p._id));
 
-    const handleSelectAll = (e) => {
-        if (e.target.checked) {
-            setSelectedProductIds(products.map(p => p._id));
-        } else {
-            setSelectedProductIds([]);
-        }
+    const toggleSelectAll = () => {
+        setSelectedIds(allSelected ? [] : products.map(p => p._id));
     };
 
-    const handleSelectProduct = (id) => {
-        setSelectedProductIds(prev => 
-            prev.includes(id) ? prev.filter(pId => pId !== id) : [...prev, id]
-        );
+    const toggleSelect = (id) => {
+        setSelectedIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
     };
 
     const handleApplyBulkCategory = async () => {
-        if (!selectedCategory) {
-            alert('Por favor selecciona una categoría');
-            return;
-        }
+        if (!selectedCategory || selectedIds.length === 0 || isUpdating) return;
         setIsUpdating(true);
-        await onBulkCategoryUpdate(selectedProductIds, selectedCategory);
-        setSelectedProductIds([]);
+        await onBulkCategoryUpdate(selectedIds, selectedCategory);
+        setSelectedIds([]);
         setSelectedCategory('');
         setIsUpdating(false);
     };
 
+    // ---------- Orden manual ----------
+    const applyOrder = async (nextProducts) => {
+        if (savingOrder || nextProducts.length < 2) return;
+        setSavingOrder(true);
+        try {
+            await onReorderProducts(nextProducts.map(p => p._id));
+        } finally {
+            setSavingOrder(false);
+        }
+    };
+
+    const moveBy = (index, delta) => {
+        const target = index + delta;
+        if (target < 0 || target >= products.length || savingOrder) return;
+        const next = [...products];
+        [next[index], next[target]] = [next[target], next[index]];
+        applyOrder(next);
+    };
+
+    const handlePinTop = async (id) => {
+        if (savingOrder) return;
+        setSavingOrder(true);
+        try {
+            await onMoveProductTop(id);
+        } finally {
+            setSavingOrder(false);
+        }
+    };
+
+    const handleDragStart = (e, index) => {
+        if (savingOrder) {
+            e.preventDefault();
+            return;
+        }
+        setDraggedIndex(index);
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', String(index)); } catch (err) { /* noop */ }
+    };
+
+    const handleDragOver = (e, index) => {
+        if (draggedIndex === null) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (overIndex !== index) setOverIndex(index);
+    };
+
+    const handleDrop = (e, index) => {
+        e.preventDefault();
+        const raw = e.dataTransfer.getData('text/plain');
+        const from = draggedIndex !== null ? draggedIndex : Number(raw);
+        setDraggedIndex(null);
+        setOverIndex(null);
+        if (!Number.isInteger(from) || from < 0 || from >= products.length || from === index) return;
+        const next = [...products];
+        const [moved] = next.splice(from, 1);
+        next.splice(index, 0, moved);
+        applyOrder(next);
+    };
+
+    const handleDragEnd = () => {
+        setDraggedIndex(null);
+        setOverIndex(null);
+    };
+
+    const renderPageNumbers = () => {
+        const pages = [];
+        const pagesToShow = new Set([1, adminTotalPages, adminProductPage - 1, adminProductPage, adminProductPage + 1]);
+        const sorted = [...pagesToShow].filter(p => p >= 1 && p <= adminTotalPages).sort((a, b) => a - b);
+        let prev = 0;
+        sorted.forEach(p => {
+            if (prev && p - prev > 1) pages.push(`ellipsis-${p}`);
+            pages.push(p);
+            prev = p;
+        });
+        return pages.map(item => (
+            typeof item === 'number' ? (
+                <button
+                    key={item}
+                    type="button"
+                    className={`${styles.pageBtn} ${item === adminProductPage ? styles.pageBtnActive : ''}`}
+                    onClick={() => setAdminProductPage(item)}
+                >
+                    {item}
+                </button>
+            ) : (
+                <span key={item} className={styles.ellipsis}>…</span>
+            )
+        ));
+    };
+
     return (
-        <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-                <form onSubmit={handleSearch} style={{ display: 'flex', gap: '10px', flex: 1, maxWidth: '400px' }}>
-                    <div style={{ position: 'relative', flex: 1 }}>
-                        <input
-                            type="text"
-                            placeholder="Buscar producto por nombre..."
-                            value={searchInput}
-                            onChange={handleSearchChange}
-                            style={{ width: '100%', padding: '10px 35px 10px 15px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '0.95rem' }}
-                        />
-                        {searchInput && (
-                            <button 
-                                type="button" 
-                                onClick={handleClearSearch}
-                                style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}
-                                title="Limpiar"
-                            >
-                                <FiX />
-                            </button>
-                        )}
-                    </div>
-                    <button type="submit" className="premium-btn" style={{ padding: '0 20px' }} title="Buscar">
-                        <FiSearch />
-                    </button>
+        <div className={styles.tabContent}>
+            <div className={styles.toolbar}>
+                <form className={styles.searchBox} onSubmit={handleSearchSubmit}>
+                    <FiSearch className={styles.searchIcon} />
+                    <input
+                        type="text"
+                        placeholder="Buscar producto por nombre o SKU..."
+                        value={searchInput}
+                        onChange={handleSearchChange}
+                        className={styles.searchInput}
+                        aria-label="Buscar productos"
+                    />
+                    {searchInput && (
+                        <button type="button" className={styles.clearSearch} onClick={handleClearSearch} aria-label="Limpiar búsqueda">
+                            <FiX />
+                        </button>
+                    )}
                 </form>
+
+                {adminSearch && (
+                    <span className={styles.filterChip}>
+                        Búsqueda: “{adminSearch}” · {adminTotalResults} resultado{adminTotalResults !== 1 ? 's' : ''}
+                    </span>
+                )}
             </div>
 
-            {selectedProductIds.length > 0 && (
-                <div style={{
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '15px', 
-                    padding: '15px', 
-                    backgroundColor: 'var(--surface-color)', 
-                    borderBottom: '1px solid var(--border-color)',
-                    borderTopLeftRadius: '8px',
-                    borderTopRightRadius: '8px'
-                }}>
-                    <span style={{ fontWeight: 600 }}>{selectedProductIds.length} seleccionados</span>
-                    <select 
-                        value={selectedCategory} 
+            {selectedIds.length > 0 && (
+                <div className={styles.bulkBar}>
+                    <span className={styles.bulkCount}>{selectedIds.length} seleccionado{selectedIds.length !== 1 ? 's' : ''}</span>
+                    <select
+                        value={selectedCategory}
                         onChange={(e) => setSelectedCategory(e.target.value)}
-                        style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--border-color)' }}
+                        className={styles.select}
+                        aria-label="Nueva categoría"
                     >
-                        <option value="">Seleccionar Categoría...</option>
+                        <option value="">Elegir categoría...</option>
                         {categories.map(cat => (
                             <option key={cat._id} value={cat.name}>{cat.name}</option>
                         ))}
                     </select>
-                    <button 
+                    <button
+                        type="button"
+                        className="premium-btn"
                         onClick={handleApplyBulkCategory}
                         disabled={isUpdating || !selectedCategory}
-                        className="premium-btn"
-                        style={{ padding: '8px 15px', opacity: (isUpdating || !selectedCategory) ? 0.5 : 1 }}
                     >
-                        {isUpdating ? 'Aplicando...' : 'Aplicar Categoría'}
+                        {isUpdating ? 'Aplicando...' : 'Aplicar categoría'}
                     </button>
-                    <button 
-                        onClick={() => setSelectedProductIds([])}
-                        style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', textDecoration: 'underline' }}
-                    >
+                    <button type="button" className={styles.linkBtn} onClick={() => { setSelectedIds([]); setSelectedCategory(''); }}>
                         Cancelar
                     </button>
                 </div>
             )}
-            <table className={styles.table}>
-                <thead>
-                    <tr>
-                        <th style={{ width: '40px', textAlign: 'center' }}>
-                            <input 
-                                type="checkbox" 
-                                checked={products.length > 0 && selectedProductIds.length === products.length}
-                                onChange={handleSelectAll}
-                                style={{ transform: 'scale(1.2)', cursor: 'pointer' }}
-                            />
-                        </th>
-                        <th>Producto</th>
-                        <th>Categoría</th>
-                        <th>Precio</th>
-                        <th>Stock</th>
-                        <th>Estado</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {products.map(product => (
-                        <tr key={product._id} style={{ backgroundColor: selectedProductIds.includes(product._id) ? 'var(--bg-color)' : 'transparent' }}>
-                            <td style={{ textAlign: 'center' }}>
-                                <input 
-                                    type="checkbox" 
-                                    checked={selectedProductIds.includes(product._id)}
-                                    onChange={() => handleSelectProduct(product._id)}
-                                    style={{ transform: 'scale(1.2)', cursor: 'pointer' }}
-                                />
-                            </td>
-                            <td>
-                                <div className={styles.productInfo}>
-                                    <img src={product.imagenes?.[0] || ''} alt="" />
-                                    <span>{product.nombre}</span>
-                                </div>
-                            </td>
-                            <td>{product.categoria}</td>
-                            <td>{formatCurrency(product.precio)}</td>
-                            <td>{product.stock}</td>
-                            <td>
-                                <span className={product.isActive ? styles.activeStatus : styles.inactiveStatus}>
-                                    {product.isActive ? 'Activo' : 'Inactivo'}
-                                </span>
-                            </td>
-                            <td>
-                                <div className={styles.tableActions}>
-                                    <Link to={`/admin/editar-producto/${product.slug}`} className={styles.editBtn}>
-                                        <FiEdit />
-                                    </Link>
-                                    <button onClick={() => onDeleteProduct(product._id)} className={styles.deleteBtn}>
-                                        <FiTrash2 />
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
 
-            {/* Controles de paginación */}
-            {adminTotalPages > 1 && (
-                <div className={styles.pagination}>
-                    <button
-                        className={styles.pageBtn}
-                        onClick={() => setAdminProductPage(p => Math.max(1, p - 1))}
-                        disabled={adminProductPage === 1}
-                    >
-                        ← Anterior
-                    </button>
+            {!loading && products.length > 1 && (
+                <p className={styles.reorderHint}>
+                    <FiMove />
+                    <span>
+                        <strong>Orden en la home:</strong> arrastrá las filas desde el ícono <strong>⋮</strong> o usá las flechas <strong>↑ ↓</strong>.
+                        Con <FiChevronsUp style={{ display: 'inline', verticalAlign: '-2px' }} /> fijás un producto primero de todo el catálogo, aunque esté en otra página.
+                    </span>
+                </p>
+            )}
 
-                    <div className={styles.pageNumbers}>
-                        {Array.from({ length: adminTotalPages }, (_, i) => i + 1)
-                            .filter(p => p === 1 || p === adminTotalPages || Math.abs(p - adminProductPage) <= 2)
-                            .reduce((acc, p, idx, arr) => {
-                                if (idx > 0 && p - arr[idx - 1] > 1) acc.push('...');
-                                acc.push(p);
-                                return acc;
-                            }, [])
-                            .map((p, idx) =>
-                                p === '...' ? (
-                                    <span key={`ellipsis-${idx}`} className={styles.ellipsis}>…</span>
-                                ) : (
-                                    <button
-                                        key={p}
-                                        className={`${styles.pageBtn} ${adminProductPage === p ? styles.activePage : ''}`}
-                                        onClick={() => setAdminProductPage(p)}
+            {loading ? (
+                <div className="loader">Cargando productos...</div>
+            ) : products.length === 0 ? (
+                <div className={styles.emptyState}>
+                    <FiPackage />
+                    <h3>No se encontraron productos</h3>
+                    <p>Probá con otra búsqueda o cargá un producto nuevo.</p>
+                </div>
+            ) : (
+                <div className={styles.tableWrap}>
+                    <table className={styles.table}>
+                        <thead>
+                            <tr>
+                                <th className={styles.checkCol}>
+                                    <input
+                                        type="checkbox"
+                                        checked={allSelected}
+                                        onChange={toggleSelectAll}
+                                        aria-label="Seleccionar todos"
+                                    />
+                                </th>
+                                <th className={styles.dragCol} title="Arrastrá para ordenar">Orden</th>
+                                <th>Producto</th>
+                                <th>Categoría</th>
+                                <th>Precios</th>
+                                <th>Stock</th>
+                                <th>Estado</th>
+                                <th className={styles.actionsColWide}>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {products.map((product, index) => {
+                                const stock = Number(product.stock) || 0;
+                                const selected = selectedIds.includes(product._id);
+                                const isDragging = draggedIndex === index;
+                                const isOver = overIndex === index && draggedIndex !== null && draggedIndex !== index;
+                                const rowClass = [
+                                    selected ? styles.rowSelected : '',
+                                    isDragging ? styles.rowDragging : '',
+                                    isOver ? styles.dragOverRow : ''
+                                ].filter(Boolean).join(' ');
+
+                                return (
+                                    <tr
+                                        key={product._id}
+                                        className={rowClass}
+                                        onDragOver={(e) => handleDragOver(e, index)}
+                                        onDrop={(e) => handleDrop(e, index)}
                                     >
-                                        {p}
-                                    </button>
-                                )
-                            )
-                        }
-                    </div>
-
-                    <button
-                        className={styles.pageBtn}
-                        onClick={() => setAdminProductPage(p => Math.min(adminTotalPages, p + 1))}
-                        disabled={adminProductPage === adminTotalPages}
-                    >
-                        Siguiente →
-                    </button>
+                                        <td className={styles.checkCol}>
+                                            <input
+                                                type="checkbox"
+                                                checked={selected}
+                                                onChange={() => toggleSelect(product._id)}
+                                                aria-label={`Seleccionar ${product.nombre}`}
+                                            />
+                                        </td>
+                                        <td className={styles.dragCol}>
+                                            <span
+                                                className={styles.dragHandle}
+                                                draggable={!savingOrder}
+                                                onDragStart={(e) => handleDragStart(e, index)}
+                                                onDragEnd={handleDragEnd}
+                                                title="Arrastrá para cambiar el orden"
+                                                role="button"
+                                                aria-label={`Arrastrar ${product.nombre} para reordenar`}
+                                            >
+                                                <FiMoreVertical />
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div className={styles.productCell}>
+                                                <div className={styles.productThumb}>
+                                                    <ProductThumb product={product} />
+                                                </div>
+                                                <div className={styles.productText}>
+                                                    <strong>{product.nombre}</strong>
+                                                    <span>SKU {product.sku}{product.kilos > 0 ? ` · ${product.kilos} kg` : ''}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span className={styles.categoryBadge}>{product.categoria}</span>
+                                        </td>
+                                        <td>
+                                            <div className={styles.priceStack}>
+                                                <span><em>Menor</em> {formatCurrency(product.precioMenor > 0 ? product.precioMenor : product.precio)}</span>
+                                                {product.precioMayor > 0 && (
+                                                    <span><em>Mayor</em> {formatCurrency(product.precioMayor)}</span>
+                                                )}
+                                                {canSellByKilo(product) && (
+                                                    <span className={styles.kiloPrice}><em>Kilo</em> {formatCurrency(getKiloPrice(product))}</span>
+                                                )}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span className={`${styles.stockPill} ${stock <= 0 ? styles.stockOut : stock <= 10 ? styles.stockLow : styles.stockOk}`}>
+                                                {stock <= 0 ? 'Sin stock' : `${stock} u.`}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <button
+                                                type="button"
+                                                className={`${styles.statusToggle} ${product.isActive ? styles.statusOn : styles.statusOff}`}
+                                                onClick={() => onToggleProductStatus(product._id)}
+                                                title={product.isActive ? 'Desactivar producto' : 'Activar producto'}
+                                            >
+                                                {product.isActive ? <FiToggleRight /> : <FiToggleLeft />}
+                                                {product.isActive ? 'Activo' : 'Inactivo'}
+                                            </button>
+                                        </td>
+                                        <td className={styles.actionsColWide}>
+                                            <div className={styles.rowActions}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handlePinTop(product._id)}
+                                                    className={`${styles.iconAction} ${styles.iconActionAmber}`}
+                                                    title="Fijar primero en la home"
+                                                    disabled={savingOrder}
+                                                >
+                                                    <FiChevronsUp />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => moveBy(index, -1)}
+                                                    className={styles.orderBtn}
+                                                    title="Subir un lugar"
+                                                    disabled={index === 0 || savingOrder}
+                                                >
+                                                    <FiArrowUp />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => moveBy(index, 1)}
+                                                    className={styles.orderBtn}
+                                                    title="Bajar un lugar"
+                                                    disabled={index === products.length - 1 || savingOrder}
+                                                >
+                                                    <FiArrowDown />
+                                                </button>
+                                                <Link
+                                                    to={`/admin/editar-producto/${product.slug}`}
+                                                    className={styles.editBtn}
+                                                    title="Editar producto"
+                                                >
+                                                    <FiEdit />
+                                                </Link>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => onDeleteProduct(product._id)}
+                                                    className={styles.deleteBtn}
+                                                    title="Eliminar producto"
+                                                >
+                                                    <FiTrash2 />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
                 </div>
             )}
 
-            {adminTotalResults > 0 && (
-                <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.8rem', padding: '0.5rem 0 1rem' }}>
-                    Mostrando <strong>{products.length}</strong> de <strong>{adminTotalResults}</strong> productos
-                    — Página <strong>{adminProductPage}</strong> de <strong>{adminTotalPages}</strong>
-                </p>
+            {!loading && adminTotalResults > 0 && (
+                <div className={styles.paginationBar}>
+                    <span className={styles.paginationInfo}>
+                        Mostrando <strong>{products.length}</strong> de <strong>{adminTotalResults}</strong> productos
+                        {adminTotalPages > 1 && <> · Página <strong>{adminProductPage}</strong> de <strong>{adminTotalPages}</strong></>}
+                    </span>
+
+                    {adminTotalPages > 1 && (
+                        <div className={styles.pagination}>
+                            <button
+                                type="button"
+                                className={styles.pageNavBtn}
+                                onClick={() => setAdminProductPage(adminProductPage - 1)}
+                                disabled={adminProductPage <= 1}
+                            >
+                                <FiChevronLeft /> Anterior
+                            </button>
+                            <div className={styles.pageNumbers}>{renderPageNumbers()}</div>
+                            <button
+                                type="button"
+                                className={styles.pageNavBtn}
+                                onClick={() => setAdminProductPage(adminProductPage + 1)}
+                                disabled={adminProductPage >= adminTotalPages}
+                            >
+                                Siguiente <FiChevronRight />
+                            </button>
+                        </div>
+                    )}
+                </div>
             )}
-        </>
+        </div>
     );
 };
 

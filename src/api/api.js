@@ -1,11 +1,11 @@
 import axios from 'axios';
 
-const IS_DEV = import.meta.env.DEV; // Vite inyecta esta variable (true en `npm run dev`, false en `npm run build`)
+const IS_DEV = import.meta.env.DEV;
+const PRODUCTION_API_URL = 'https://servidor-natural-pet.vercel.app/api';
 
 const api = axios.create({
-    baseURL: IS_DEV 
-        ? 'http://localhost:5000/api' 
-        : 'https://servidor-natural-pet.vercel.app/api',
+    // Prioridad: variable de entorno > backend local en desarrollo > producción
+    baseURL: import.meta.env.VITE_API_URL || (IS_DEV ? 'http://localhost:5000/api' : PRODUCTION_API_URL),
     headers: {
         'Content-Type': 'application/json',
     },
@@ -20,9 +20,7 @@ api.interceptors.request.use(
         }
         return config;
     },
-    (error) => {
-        return Promise.reject(error);
-    }
+    (error) => Promise.reject(error)
 );
 
 export default api;

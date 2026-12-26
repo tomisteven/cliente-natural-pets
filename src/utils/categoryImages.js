@@ -1,3 +1,10 @@
+/**
+ * Imágenes de respaldo por categoría.
+ * Prioridad real de imagen de un producto:
+ *   1) imagenes[0] cargada en el producto
+ *   2) imagen de marca por categoría (mapa de abajo)
+ *   3) portada ilustrada por categoría (ProductThumb)
+ */
 import royal from '../assets/categories/royal.png';
 import eukanuba from '../assets/categories/eukanuba.png';
 import dogchow from '../assets/categories/dogchow.png';
@@ -28,7 +35,7 @@ const categoryImages = {
     'OTROS': others,
     'ACCESORIOS': others,
     'JUGUETES': others,
-    'DEFAULT': others
+    'DEFAULT': null
 };
 
 export default categoryImages;

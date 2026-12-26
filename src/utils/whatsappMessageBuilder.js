@@ -1,27 +1,45 @@
-export const buildWhatsAppMessage = (formData, cart, total) => {
-    const phoneNumber = "5491163846849"; // Numero de la tienda (Hardcoded o del env)
+import { CONTACT, buildWhatsAppUrl } from './contact';
+import { formatCurrency } from './currencyFormatter';
+import { formatModeLabel } from './pricing';
 
-    let message = `*NUEVO PEDIDO - Natural Pet*\n\n`;
-    message += `*Cliente:* ${formData.name}\n`;
-    message += `*Dirección:* ${formData.address}\n`;
-    message += `*Localidad:* ${formData.city}\n`;
-    message += `*Pago:* ${formData.paymentMethod}\n`;
+/**
+ * Construye el mensaje de WhatsApp a partir del pedido guardado en el servidor.
+ */
+export const buildWhatsAppMessage = (order) => {
+    if (!order) return buildWhatsAppUrl(CONTACT.whatsapp);
 
-    if (formData.observations) {
-        message += `*Observaciones:* ${formData.observations}\n`;
-    }
+    const shipping = order.shippingData || {};
+    const lines = [];
 
-    message += `\n*Detalle del pedido:*\n`;
+    lines.push('*NUEVO PEDIDO - Natural Pet S.R.L.*');
+    lines.push(`*Pedido:* #${String(order._id || '').slice(-6).toUpperCase()}`);
+    lines.push('');
+    lines.push(`*Cliente:* ${shipping.name || '-'}`);
+    if (shipping.phone) lines.push(`*Teléfono:* ${shipping.phone}`);
+    lines.push(`*Dirección:* ${shipping.address || '-'}`);
+    lines.push(`*Localidad:* ${shipping.city || '-'}`);
+    if (shipping.email) lines.push(`*Email:* ${shipping.email}`);
+    lines.push(`*Forma de pago:* ${String(order.paymentMethod || 'Efectivo').split(' (')[0]}`);
+    if (order.observations) lines.push(`*Observaciones:* ${order.observations}`);
 
-    cart.forEach(item => {
-        const nombre = item.nombre || item.name;
-        const precio = item.precio || item.price || item.finalPrice;
-        message += `- ${nombre} x${item.quantity} (${item.type === 'combo' ? 'Combo' : 'Producto'})\n`;
+    lines.push('');
+    lines.push('*Detalle del pedido:*');
+    (order.items || []).forEach(item => {
+        const mode = item.type === 'combo' ? 'Combo' : formatModeLabel(item.purchaseMode);
+        lines.push(`• ${item.quantity} x ${item.nombre} (${mode}) — ${formatCurrency(item.precio * item.quantity)}`);
     });
 
-    message += `\n*TOTAL:* ${total}\n\n`;
-    message += `_Coordinar envío y pago por aquí._`;
+    lines.push('');
+    lines.push(`*Subtotal:* ${formatCurrency(order.subtotal)}`);
+    if (Number(order.discountValue) > 0) {
+        lines.push(`*Descuento${order.discountCode ? ` (${order.discountCode})` : ''}:* -${formatCurrency(order.discountValue)}`);
+    }
+    if (Number(order.surcharge) > 0) {
+        lines.push(`*Recargo por pago:* +${formatCurrency(order.surcharge)}`);
+    }
+    lines.push(`*TOTAL:* ${formatCurrency(order.total)}`);
+    lines.push('');
+    lines.push('_Coordino envío y pago por este chat._');
 
-    const encodedMessage = encodeURIComponent(message);
-    return `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
+    return buildWhatsAppUrl(CONTACT.whatsapp, lines.join('\n'));
 };

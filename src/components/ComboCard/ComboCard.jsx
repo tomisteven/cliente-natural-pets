@@ -1,202 +1,126 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiShoppingBag, FiPackage, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiShoppingBag, FiPackage, FiChevronLeft, FiChevronRight, FiCheck } from 'react-icons/fi';
 import { useCart } from '../../context/CartContext';
-import { useCurrency } from '../../context/CurrencyContext';
 import { formatCurrency } from '../../utils/currencyFormatter';
+import ProductThumb from '../ProductThumb/ProductThumb';
 import styles from './ComboCard.module.css';
-import categoryImages from '../../utils/categoryImages';
 
 const ComboCard = ({ combo }) => {
     const { addToCart } = useCart();
-    const { convertToARS } = useCurrency();
     const [currentIndex, setCurrentIndex] = useState(0);
-    const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+    const [isPaused, setIsPaused] = useState(false);
 
-    // Get product images from populated products
-    const getProductImages = () => {
-        if (!combo.products || combo.products.length === 0) {
-            return [];
-        }
+    const items = (combo.products || []).map(item => ({
+        product: item.product,
+        quantity: item.quantity || 1
+    })).filter(item => item.product);
 
-        return combo.products.map(item => {
-            const product = item.product;
-            if (!product) return null;
+    const totalSlides = items.length;
 
-            // Use category-based image if available, otherwise look for product images
-            const categoryUpper = product.categoria?.toUpperCase();
-            const categoryImage = categoryImages[categoryUpper];
-
-            const imageUrl = categoryImage || (Array.isArray(product.imagenes) && product.imagenes.length > 0
-                ? product.imagenes[0]
-                : (typeof product.imagenes === 'string' && product.imagenes.length > 0 ? product.imagenes : categoryImages['DEFAULT']));
-
-            return {
-                image: imageUrl,
-                name: product.nombre || 'Producto',
-                quantity: item.quantity || 1
-            };
-        }).filter(p => p !== null && p.image);
-    };
-
-    const productImages = getProductImages();
-    const totalSlides = productImages.length;
-
-    // Auto-play carousel
     useEffect(() => {
-        if (!isAutoPlaying || totalSlides <= 1) return;
-
+        if (isPaused || totalSlides <= 1) return undefined;
         const interval = setInterval(() => {
             setCurrentIndex(prev => (prev + 1) % totalSlides);
-        }, 3000);
-
+        }, 3500);
         return () => clearInterval(interval);
-    }, [isAutoPlaying, totalSlides]);
+    }, [isPaused, totalSlides]);
 
-    const goToSlide = (index) => {
-        setCurrentIndex(index);
-        setIsAutoPlaying(false);
-        setTimeout(() => setIsAutoPlaying(true), 5000);
-    };
+    useEffect(() => {
+        if (currentIndex >= totalSlides) setCurrentIndex(0);
+    }, [totalSlides, currentIndex]);
 
-    const goToPrev = (e) => {
+    const goPrev = (e) => {
         e.stopPropagation();
         setCurrentIndex(prev => (prev - 1 + totalSlides) % totalSlides);
-        setIsAutoPlaying(false);
-        setTimeout(() => setIsAutoPlaying(true), 5000);
     };
-
-    const goToNext = (e) => {
+    const goNext = (e) => {
         e.stopPropagation();
         setCurrentIndex(prev => (prev + 1) % totalSlides);
-        setIsAutoPlaying(false);
-        setTimeout(() => setIsAutoPlaying(true), 5000);
     };
 
-    // Get products list text
-    const getProductsListText = () => {
-        return productImages.map(p => `${p.quantity}x ${p.name}`).join(' • ');
-    };
-
-    // Calculate savings
-    const savings = combo.basePrice - combo.finalPrice;
-    const savingsPercentage = combo.discountPercentage || Math.round((savings / combo.basePrice) * 100);
+    const savings = Math.max(0, (Number(combo.basePrice) || 0) - (Number(combo.finalPrice) || 0));
+    const savingsPercentage = Number(combo.discountPercentage) || (combo.basePrice > 0 ? Math.round((savings / combo.basePrice) * 100) : 0);
+    const current = items[currentIndex];
 
     return (
-        <motion.div
-            className={styles.comboCard}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
+        <article
+            className={styles.card}
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
         >
-            {/* Image Carousel */}
-            <div className={styles.carouselContainer}>
-                <AnimatePresence mode="wait">
-                    {productImages.length > 0 ? (
-                        <motion.div
-                            key={currentIndex}
-                            className={styles.carouselSlide}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.3 }}
-                        >
-                            <img
-                                src={productImages[currentIndex].image}
-                                alt={productImages[currentIndex].name}
-                                className={styles.carouselImage}
-                                loading="lazy"
-                            />
-                            {productImages[currentIndex].quantity > 1 && (
-                                <span className={styles.productQty}>
-                                    x{productImages[currentIndex].quantity}
-                                </span>
-                            )}
-                        </motion.div>
-                    ) : (
-                        <div className={styles.carouselSlide}>
-                            <FiPackage style={{ fontSize: '3rem', color: 'var(--text-secondary)' }} />
-                        </div>
-                    )}
-                </AnimatePresence>
+            <div className={styles.media}>
+                {current ? (
+                    <ProductThumb product={current.product} className={styles.slideMedia} />
+                ) : (
+                    <div className={styles.placeholder}><FiPackage /></div>
+                )}
 
-                {/* Navigation Arrows */}
+                <div className={styles.badgesTop}>
+                    <span className={styles.comboBadge}><FiPackage /> Combo</span>
+                    {savingsPercentage > 0 && <span className={styles.discountBadge}>-{savingsPercentage}%</span>}
+                </div>
+
+                {current && Number(current.quantity) > 1 && (
+                    <span className={styles.qtyBadge}>x{current.quantity}</span>
+                )}
+
                 {totalSlides > 1 && (
                     <>
-                        <button className={`${styles.carouselArrow} ${styles.arrowLeft}`} onClick={goToPrev}>
+                        <button type="button" className={`${styles.arrow} ${styles.arrowLeft}`} onClick={goPrev} aria-label="Producto anterior">
                             <FiChevronLeft />
                         </button>
-                        <button className={`${styles.carouselArrow} ${styles.arrowRight}`} onClick={goToNext}>
+                        <button type="button" className={`${styles.arrow} ${styles.arrowRight}`} onClick={goNext} aria-label="Producto siguiente">
                             <FiChevronRight />
                         </button>
+                        <div className={styles.dots}>
+                            {items.map((_, i) => (
+                                <button
+                                    key={i}
+                                    type="button"
+                                    aria-label={`Ver producto ${i + 1}`}
+                                    className={`${styles.dot} ${i === currentIndex ? styles.dotActive : ''}`}
+                                    onClick={(e) => { e.stopPropagation(); setCurrentIndex(i); }}
+                                />
+                            ))}
+                        </div>
                     </>
-                )}
-
-                {/* Dots */}
-                {totalSlides > 1 && (
-                    <div className={styles.carouselDots}>
-                        {productImages.map((_, index) => (
-                            <button
-                                key={index}
-                                className={`${styles.dot} ${index === currentIndex ? styles.dotActive : ''}`}
-                                onClick={() => goToSlide(index)}
-                            />
-                        ))}
-                    </div>
-                )}
-
-                {/* Product Counter */}
-                {totalSlides > 1 && (
-                    <div className={styles.slideCounter}>
-                        {currentIndex + 1}/{totalSlides}
-                    </div>
-                )}
-
-                {/* Badges */}
-                <div className={styles.comboBadge}>
-                    <FiPackage /> COMBO
-                </div>
-                {savingsPercentage > 0 && (
-                    <div className={styles.discountBadge}>
-                        -{savingsPercentage}%
-                    </div>
                 )}
             </div>
 
-            {/* Content */}
             <div className={styles.content}>
-                <h3 className={styles.comboName}>{combo.name}</h3>
+                <h3 className={styles.name}>{combo.name}</h3>
+                {combo.description && <p className={styles.description}>{combo.description}</p>}
 
-                <p className={styles.productsList}>
-                    {getProductsListText()}
-                </p>
+                <ul className={styles.itemsList}>
+                    {items.map(item => (
+                        <li key={item.product._id}>
+                            <FiCheck />
+                            <span>{item.quantity}x {item.product.nombre}</span>
+                        </li>
+                    ))}
+                </ul>
 
-                <div className={styles.priceSection}>
-                    <span className={styles.finalPrice}>
-                        {formatCurrency(convertToARS(combo.finalPrice))}
-                    </span>
-                    {combo.basePrice > combo.finalPrice && (
-                        <span className={styles.originalPrice}>
-                            {formatCurrency(convertToARS(combo.basePrice))}
-                        </span>
+                <div className={styles.priceBlock}>
+                    <div className={styles.prices}>
+                        <strong className={styles.finalPrice}>{formatCurrency(combo.finalPrice)}</strong>
+                        {Number(combo.basePrice) > Number(combo.finalPrice) && (
+                            <span className={styles.originalPrice}>{formatCurrency(combo.basePrice)}</span>
+                        )}
+                    </div>
+                    {savings > 0 && (
+                        <span className={styles.savings}>Ahorrás {formatCurrency(savings)}</span>
                     )}
                 </div>
 
-                {savingsPercentage > 0 && (
-                    <p className={styles.savingsText}>
-                        ¡Ahorrás {formatCurrency(convertToARS(savings))} en este pack!
-                    </p>
-                )}
-
                 <button
+                    type="button"
                     className={styles.addBtn}
                     onClick={() => addToCart(combo, 'combo')}
                 >
-                    <FiShoppingBag /> Agregar Combo
+                    <FiShoppingBag /> Agregar combo al carrito
                 </button>
             </div>
-        </motion.div>
+        </article>
     );
 };
 

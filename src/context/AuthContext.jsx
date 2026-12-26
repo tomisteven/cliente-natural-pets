@@ -19,6 +19,7 @@ export const AuthProvider = ({ children }) => {
     const loadUser = useCallback(async () => {
         const token = localStorage.getItem('token');
         if (!token) {
+            setUser(null);
             setLoading(false);
             return;
         }
@@ -29,10 +30,12 @@ export const AuthProvider = ({ children }) => {
                 setUser(response.data);
             } else {
                 localStorage.removeItem('token');
+                setUser(null);
             }
         } catch (err) {
             console.error('Error loading user:', err);
             localStorage.removeItem('token');
+            setUser(null);
         } finally {
             setLoading(false);
         }
@@ -68,7 +71,7 @@ export const AuthProvider = ({ children }) => {
                 return { success: true };
             }
         } catch (err) {
-            const msg = err.response?.data?.message || 'Error al registrarse';
+            const msg = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'Error al registrarse';
             setError(msg);
             return { success: false, message: msg };
         }
@@ -86,6 +89,7 @@ export const AuthProvider = ({ children }) => {
         login,
         register,
         logout,
+        refreshUser: loadUser,
         isAuthenticated: !!user,
         isAdmin: user?.role === 'admin'
     };

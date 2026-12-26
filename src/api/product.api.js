@@ -35,6 +35,16 @@ export const toggleProductStatus = async (id) => {
     return response.data;
 };
 
+export const reorderProducts = async (orderedIds) => {
+    const response = await api.put('/products/reorder', { orderedIds });
+    return response.data;
+};
+
+export const moveProductToTop = async (id) => {
+    const response = await api.patch(`/products/${id}/top`);
+    return response.data;
+};
+
 export const getExclusiveProducts = async () => {
     const response = await api.get('/products', { params: { exclusive: true } });
     return response.data;

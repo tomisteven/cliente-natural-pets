@@ -1,212 +1,222 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiShoppingCart, FiChevronDown, FiPercent, FiPlus, FiMinus } from 'react-icons/fi';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+    FiShoppingCart, FiMinus, FiPlus, FiTrendingUp, FiPackage, FiCheckCircle, FiEye
+} from 'react-icons/fi';
 import { useCart } from '../../context/CartContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import { formatCurrency } from '../../utils/currencyFormatter';
+import { getProductImage } from '../../utils/productImage';
+import {
+    getBagPrice,
+    getKiloPrice,
+    canSellByKilo,
+    hasWholesalePrice
+} from '../../utils/pricing';
+import ProductThumb from '../ProductThumb/ProductThumb';
 import styles from './ProductCard.module.css';
-import categoryImages from '../../utils/categoryImages';
 
-const ProductCard = ({ product, viewMode = 'grid', isExpanded, onToggleAccordion }) => {
+const ProductCard = ({ product, viewMode = 'grid' }) => {
     const { addToCart } = useCart();
-    const { convertToARS, calculateSuggestedPrice } = useCurrency();
+    const { wholesaleMinQuantity } = useCurrency();
 
-    // Use internal state as fallback when external control is not provided
-    const [internalExpanded, setInternalExpanded] = useState(false);
-    const [purchaseMode, setPurchaseMode] = useState('bag'); // 'bag' or 'kilo'
-    const [extraKilos, setExtraKilos] = useState(0);
-    const [isWeightExpanded, setIsWeightExpanded] = useState(false);
+    const kiloAvailable = canSellByKilo(product);
+    const wholesaleAvailable = hasWholesalePrice(product) && Number(product.precioMayor) < Number(product.precioMenor || product.precio || Infinity);
+    const hasPhoto = Boolean(getProductImage(product));
 
-    // Determine if using controlled or uncontrolled mode
-    const isControlled = isExpanded !== undefined && onToggleAccordion !== undefined;
-    const showBulkPrices = isControlled ? isExpanded : internalExpanded;
+    const [mode, setMode] = useState('bag');
+    const [qty, setQty] = useState(1);
 
-    const handleToggle = () => {
-        if (isControlled) {
-            onToggleAccordion();
-        } else {
-            setInternalExpanded(prev => !prev);
-        }
+    // Si el producto cambia (paginación / filtros) reiniciar selección
+    useEffect(() => {
+        setMode('bag');
+        setQty(1);
+    }, [product._id]);
+
+    const isOutOfStock = Number(product.stock) <= 0;
+    const isList = viewMode === 'list';
+    const detailPath = `/producto/${product.slug}`;
+
+    const bagPrice = getBagPrice(product, qty, wholesaleMinQuantity);
+    const kiloPrice = getKiloPrice(product);
+    const unitPrice = mode === 'kilo' ? kiloPrice : bagPrice;
+    const lineTotal = unitPrice * qty;
+
+    const reachesWholesale = mode === 'bag' && wholesaleMinQuantity > 0 && qty >= wholesaleMinQuantity;
+    const bagsToWholesale = Math.max(0, wholesaleMinQuantity - qty);
+    const maxQty = mode === 'kilo'
+        ? Math.max(1, Math.floor((Number(product.stock) || 0) * (Number(product.kilos) || 1)))
+        : Math.max(1, Number(product.stock) || 1);
+
+    const changeMode = (nextMode) => {
+        setMode(nextMode);
+        setQty(1);
     };
 
-    // Use category-based image if available, otherwise look for product images
-    const categoryUpper = product.categoria?.toUpperCase();
-    const categoryImage = categoryImages[categoryUpper];
+    const decreaseQty = () => setQty(prev => Math.max(1, prev - 1));
+    const increaseQty = () => setQty(prev => Math.min(maxQty, prev + 1));
+    const handleQtyInput = (e) => {
+        const value = Math.floor(Number(e.target.value));
+        if (!Number.isFinite(value)) return setQty(1);
+        setQty(Math.min(maxQty, Math.max(1, value)));
+    };
 
-    const imageUrl = categoryImage || (Array.isArray(product.imagenes) && product.imagenes.length > 0
-        ? product.imagenes[0]
-        : (typeof product.imagenes === 'string' && product.imagenes.length > 0 ? product.imagenes : categoryImages['DEFAULT']));
+    const handleAdd = () => {
+        if (isOutOfStock) return;
+        addToCart(product, 'product', { purchaseMode: mode, quantity: qty });
+        setQty(1);
+    };
 
-    const isList = viewMode === 'list';
-    const hasTiers = product.precioMenor || product.precioMayor || product.precioLista;
-
-    // Calculate price per kilo to determine if loose weight purchase is allowed
-    const precioPorKilo = product.precioXKilo || (product.kilos > 0 ? Math.round(product.precioLista / product.kilos) : 0);
-    const canSellLoose = precioPorKilo > 0;
+    const showBagTiers = mode === 'bag' && (wholesaleAvailable || kiloAvailable);
+    const showKiloTier = mode === 'kilo' && Number(product.precioMenor) > 0;
 
     return (
-        <motion.div
-            className={`${styles.card} ${isList ? styles.listCard : ''}`}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-        >
-            <div className={styles.imageWrapper}>
-                <img
-                    src={imageUrl}
-                    alt={product.nombre}
-                    className={styles.image}
-                    loading="lazy"
-                />
-                {product.stock <= 0 && <div className={styles.outOfStock}>Agotado</div>}
-                <div className={styles.skuBadge}>#{product.sku}</div>
+        <article className={`${styles.card} ${isList ? styles.listCard : ''} ${isOutOfStock ? styles.soldOut : ''}`}>
+            <div className={styles.media}>
+                <Link
+                    to={detailPath}
+                    className={styles.mediaLink}
+                    aria-label={`Ver detalle de ${product.nombre}`}
+                    tabIndex={-1}
+                >
+                    <ProductThumb product={product} className={styles.thumb} />
+                </Link>
+                <div className={styles.mediaShade} aria-hidden="true" />
+                <span className={styles.viewDetail} aria-hidden="true"><FiEye /> Ver detalle</span>
 
-                {/* Cart Button Overlay */}
-                <div className={styles.imageOverlay}>
-                    <button
-                        className={styles.cartBtn}
-                        onClick={() => addToCart(product, 'product', { purchaseMode, extraKilos })}
-                        disabled={product.stock <= 0}
-                        title="Agregar al carrito"
-                    >
-                        <FiShoppingCart />
-                        <span>Agregar</span>
-                    </button>
-                </div>
+                {!isOutOfStock && wholesaleAvailable && (
+                    <div className={styles.badges}>
+                        <span className={styles.wholesaleBadge} title={`Precio mayorista desde ${wholesaleMinQuantity} bolsas`}>
+                            <FiTrendingUp /> Mayorista
+                        </span>
+                    </div>
+                )}
+                {isOutOfStock && (
+                    <div className={styles.badges}>
+                        <span className={styles.stockBadge}>Sin stock</span>
+                    </div>
+                )}
+
+                {hasPhoto && (
+                    <span className={styles.categoryChip}>{product.categoria || 'General'}</span>
+                )}
             </div>
 
-            <div className={styles.content} onClick={handleToggle} style={{ cursor: 'pointer' }}>
-                <div className={styles.info}>
-                    <p className={styles.brand}>{product.categoria}</p>
-                    <h3 className={styles.name}>{product.nombre}</h3>
+            <div className={styles.content}>
+                <div className={styles.titleRow}>
+                    <h3 className={styles.name} title={product.nombre}>
+                        <Link to={detailPath} className={styles.nameLink}>{product.nombre}</Link>
+                    </h3>
+                    <span className={styles.sku}>#{product.sku}</span>
                 </div>
 
-                <div className={styles.priceContainer}>
-                    <div className={styles.prices}>
-                        {purchaseMode === 'bag' ? (
-                            <div className={styles.priceRow}>
-                                <span className={styles.priceLabel}>PRECIO:</span>
-                                <span className={styles.price}>
-                                    {formatCurrency(product.precioMenor > 0 ? product.precioMenor : product.precio)}
-                                </span>
+                <div className={styles.priceBox}>
+                    <div className={styles.priceTop}>
+                        <div>
+                            <span className={styles.priceLabel}>
+                                {mode === 'kilo' ? 'Precio por kilo' : reachesWholesale ? 'Precio mayorista' : 'Bolsa cerrada'}
+                            </span>
+                            <div className={styles.priceMain}>
+                                <strong>{formatCurrency(unitPrice)}</strong>
+                                <span>{mode === 'kilo' ? '/ kg' : '/ bolsa'}</span>
                             </div>
-                        ) : (
-                            <div className={styles.priceRow}>
-                                <span className={styles.priceLabel}>$ X KILO:</span>
-                                <span className={styles.price} style={{ fontSize: '1.2rem' }}>
-                                    {formatCurrency(precioPorKilo)}
-                                </span>
-                            </div>
+                        </div>
+                        {mode === 'bag' && product.kilos > 0 && (
+                            <span className={styles.weightChip}><FiPackage /> {product.kilos} kg</span>
                         )}
                     </div>
-                </div>
 
-                {/* Weight Selection UI - Refactored for Compactness */}
-                {product.esAlimento && (product.kilos > 0 || product.precioXKilo > 0) && (
-                    <div className={`${styles.weightSelector} ${isWeightExpanded ? styles.isExpanded : ''}`}>
-                        <div className={styles.weightHeader}>
-
-
-                            {canSellLoose ? (
-                                <button
-                                    className={`${styles.toggleWeightsBtn} ${isWeightExpanded ? styles.activeToggle : ''}`}
-                                    onClick={(e) => { e.stopPropagation(); setIsWeightExpanded(!isWeightExpanded); }}
-                                    type="button"
-                                >
-                                    {isWeightExpanded ? <FiMinus /> : <FiPlus />}
-                                    <span>{isWeightExpanded ? 'Cerrar' : 'Venta x Kilo'}</span>
-                                </button>
-                            ) : (
-                                <div className={styles.onlyBagLabel}>Bolsa Cerrada</div>
+                    {(showBagTiers || showKiloTier) && (
+                        <div className={styles.tiers}>
+                            {showBagTiers && wholesaleAvailable && (
+                                <div className={`${styles.tierRow} ${reachesWholesale ? styles.tierRowActive : ''}`}>
+                                    <span className={styles.tierName}>Por mayor</span>
+                                    <strong>{formatCurrency(product.precioMayor)}</strong>
+                                    <em>desde {wholesaleMinQuantity}</em>
+                                </div>
+                            )}
+                            {showBagTiers && kiloAvailable && (
+                                <div className={styles.tierRow}>
+                                    <span className={styles.tierName}>Suelto x kg</span>
+                                    <strong>{formatCurrency(kiloPrice)}</strong>
+                                </div>
+                            )}
+                            {showKiloTier && (
+                                <div className={styles.tierRow}>
+                                    <span className={styles.tierName}>Bolsa cerrada</span>
+                                    <strong>{formatCurrency(getBagPrice(product, 1, wholesaleMinQuantity))}</strong>
+                                </div>
                             )}
                         </div>
+                    )}
+                </div>
 
-                        <AnimatePresence>
-                            {isWeightExpanded && canSellLoose && (
-                                <motion.div
-                                    initial={{ height: 0, opacity: 0 }}
-                                    animate={{ height: 'auto', opacity: 1 }}
-                                    exit={{ height: 0, opacity: 0 }}
-                                    transition={{ duration: 0.3, ease: 'easeInOut' }}
-                                    className={styles.expandedContent}
-                                >
-                                    <div className={styles.modeTabs}>
-                                        <button
-                                            className={`${styles.modeTab} ${purchaseMode === 'bag' ? styles.activeTab : ''}`}
-                                            onClick={(e) => { e.stopPropagation(); setPurchaseMode('bag'); }}
-                                            type="button"
-                                        >
-                                            Cerrada
-                                        </button>
-                                        <button
-                                            className={`${styles.modeTab} ${purchaseMode === 'kilo' ? styles.activeTab : ''}`}
-                                            onClick={(e) => { e.stopPropagation(); setPurchaseMode('kilo'); setExtraKilos(1); }}
-                                            type="button"
-                                        >
-                                            x Kilo
-                                        </button>
-                                    </div>
+                {mode === 'bag' && wholesaleAvailable && !isOutOfStock && (
+                    reachesWholesale ? (
+                        <p className={`${styles.hint} ${styles.hintActive}`}>
+                            <FiCheckCircle /> ¡Precio mayorista aplicado!
+                        </p>
+                    ) : (
+                        <p className={styles.hint}>
+                            <FiTrendingUp /> Sumá {bagsToWholesale} más y pagá {formatCurrency(product.precioMayor)} c/u
+                        </p>
+                    )
+                )}
 
-                                    <div className={styles.expandedRow}>
-                                        <div className={styles.stat}>
-                                            <span className={styles.statLabel}>Precio:</span>
-                                            <span className={styles.statValueAccent}>
-                                                {purchaseMode === 'bag' 
-                                                    ? formatCurrency(product.precioMenor > 0 ? product.precioMenor : product.precio)
-                                                    : formatCurrency(precioPorKilo * (extraKilos || 1))
-                                                }
-                                            </span>
-                                        </div>
-
-                                        <div className={styles.qtySelectorCompact}>
-                                            <button
-                                                className={styles.qtyBtnSmall}
-                                                onClick={(e) => { e.stopPropagation(); setExtraKilos(Math.max(purchaseMode === 'bag' ? 0 : 1, extraKilos - 1)); }}
-                                                type="button"
-                                                disabled={purchaseMode === 'bag' ? extraKilos <= 0 : extraKilos <= 1}
-                                            >
-                                                <FiMinus />
-                                            </button>
-                                            <div className={styles.qtyInputWrapperCompact}>
-                                                <input
-                                                    type="number"
-                                                    min={purchaseMode === 'bag' ? "0" : "1"}
-                                                    value={extraKilos}
-                                                    onClick={(e) => e.stopPropagation()}
-                                                    onChange={(e) => { e.stopPropagation(); setExtraKilos(Number(e.target.value)); }}
-                                                    className={styles.qtyInputCompact}
-                                                />
-                                                <span className={styles.qtyUnitCompact}>KG</span>
-                                            </div>
-                                            <button
-                                                className={styles.qtyBtnSmall}
-                                                onClick={(e) => { e.stopPropagation(); setExtraKilos(extraKilos + 1); }}
-                                                type="button"
-                                            >
-                                                <FiPlus />
-                                            </button>
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
+                {kiloAvailable && (
+                    <div className={styles.modeSwitch} role="tablist" aria-label="Forma de venta">
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={mode === 'bag'}
+                            className={`${styles.modeBtn} ${mode === 'bag' ? styles.modeBtnActive : ''}`}
+                            onClick={() => changeMode('bag')}
+                        >
+                            Bolsa cerrada
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={mode === 'kilo'}
+                            className={`${styles.modeBtn} ${mode === 'kilo' ? styles.modeBtnActive : ''}`}
+                            onClick={() => changeMode('kilo')}
+                        >
+                            Por kilo
+                        </button>
                     </div>
                 )}
 
-                {/* List mode cart button */}
-                {isList && (
-                    <button
-                        className={styles.listCartBtn}
-                        onClick={() => addToCart(product, 'product', { purchaseMode, extraKilos })}
-                        disabled={product.stock <= 0}
-                    >
-                        <FiShoppingCart />
-                        <span>Agregar</span>
-                    </button>
-                )}
+                <div className={styles.buyRow}>
+                    <div className={styles.qtyControl}>
+                        <button type="button" onClick={decreaseQty} disabled={qty <= 1 || isOutOfStock} aria-label="Restar cantidad">
+                            <FiMinus />
+                        </button>
+                        <input
+                            type="number"
+                            inputMode="numeric"
+                            min="1"
+                            max={maxQty}
+                            value={qty}
+                            onChange={handleQtyInput}
+                            aria-label={mode === 'kilo' ? 'Kilos' : 'Cantidad de bolsas'}
+                            disabled={isOutOfStock}
+                        />
+                        <button type="button" onClick={increaseQty} disabled={qty >= maxQty || isOutOfStock} aria-label="Sumar cantidad">
+                            <FiPlus />
+                        </button>
+                    </div>
+                    <div className={styles.lineTotal}>
+                        <span>Total</span>
+                        <strong>{formatCurrency(lineTotal)}</strong>
+                    </div>
+                </div>
+
+                <button type="button" className={styles.addBtn} onClick={handleAdd} disabled={isOutOfStock}>
+                    <FiShoppingCart />
+                    <span>{isOutOfStock ? 'Producto agotado' : 'Agregar al carrito'}</span>
+                </button>
             </div>
-        </motion.div>
+        </article>
     );
 };
 

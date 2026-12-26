@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { FiArrowRight, FiChevronLeft, FiChevronRight, FiTruck } from 'react-icons/fi';
 import styles from './HeroCarousel.module.css';
 
 import hero1 from '../../assets/hero_dog_food.png';
@@ -11,61 +13,81 @@ import local3 from '../../assets/local3.jpeg';
 import local4 from '../../assets/local4.jpeg';
 import local5 from '../../assets/local5.jpeg';
 
-const images = [
+const slides = [
     {
         url: hero1,
-        title: 'Distribuidora Mayorista de Alimentos',
-        subtitle: 'Estamos en Av. Hipólito Yrigoyen 22061 Glew - Av. Pte Perón 4803 A. Korn Mendez 108 Glew - Alsina 494 Burzaco - E. Burgwardt 1074 Longchamps '
+        tag: 'Distribuidora mayorista',
+        title: 'Alimento para mascotas al mejor precio mayorista',
+        subtitle: 'Abastecé tu pet shop, veterinaria o comercio con stock permanente y entrega inmediata.'
     },
     {
         url: hero2,
-        title: 'Distribuidora de alimentos para mascotas y cereales',
-        subtitle: 'Abastecemos a pet shops, veterinarias y grandes criaderos'
+        tag: 'Stock permanente',
+        title: 'Las mejores marcas, siempre disponibles',
+        subtitle: 'Más de 30 marcas líderes en nutrición animal y accesorios en un solo lugar.'
     },
     {
         url: hero3,
-        title: 'Envios a domicilio sin cargo',
-        subtitle: 'Adrogue, Burzaco, Longchamps, Glew, Guernica, A.korn, San Vicente, Domselaar'
+        tag: 'Envíos sin cargo',
+        title: 'Llegamos a tu local sin costo',
+        subtitle: 'Adrogué, Burzaco, Longchamps, Glew, Guernica, A. Korn, San Vicente y Domselaar.'
     },
     {
         url: local1,
-        title: 'Nuestros Locales',
-        subtitle: 'Visitanos y descubrí nuestra amplia variedad de productos'
+        tag: 'Nuestros locales',
+        title: 'Visitanos y descubrí todo nuestro surtido',
+        subtitle: 'Atención personalizada en cada una de nuestras sucursales de zona sur.'
     },
     {
         url: local2,
-        title: 'Atención Mayorista',
-        subtitle: 'Asesoramiento personalizado para tu negocio'
+        tag: 'Atención mayorista',
+        title: 'Asesoramiento para potenciar tu negocio',
+        subtitle: 'Te ayudamos a armar el mix de productos ideal según tu zona y tus clientes.'
     },
     {
         url: local3,
-        title: 'Amplio Stock',
-        subtitle: 'Aseguramos el abastecimiento de las mejores marcas'
+        tag: 'Amplio stock',
+        title: 'Abastecimiento asegurado todo el año',
+        subtitle: 'Trabajamos con reposición constante para que nunca te falte mercadería.'
     },
     {
         url: local4,
-        title: 'Precios Competitivos',
-        subtitle: 'Las mejores ofertas para potenciar tus ventas'
+        tag: 'Precios competitivos',
+        title: 'Comprá por bolsa cerrada o por kilo',
+        subtitle: 'Precios por menor, por mayor y venta suelta por kilo según lo que necesite tu negocio.'
     },
     {
         url: local5,
-        title: 'Calidad y Servicio',
-        subtitle: 'Más de 15 años acompañando a pet shops y veterinarias'
+        tag: 'Más de 15 años',
+        title: 'Calidad y servicio que nos respaldan',
+        subtitle: 'Acompañamos a pet shops y veterinarias de la zona con compromiso y cercanía.'
     }
 ];
 
+const AUTOPLAY_MS = 7500;
+
 const HeroCarousel = () => {
     const [index, setIndex] = useState(0);
+    const [isPaused, setIsPaused] = useState(false);
+
+    const goNext = useCallback(() => setIndex(prev => (prev + 1) % slides.length), []);
+    const goPrev = useCallback(() => setIndex(prev => (prev - 1 + slides.length) % slides.length), []);
 
     useEffect(() => {
-        const timer = setInterval(() => {
-            setIndex((prev) => (prev + 1) % images.length);
-        }, 7000);
+        if (isPaused) return undefined;
+        const timer = setInterval(goNext, AUTOPLAY_MS);
         return () => clearInterval(timer);
-    }, []);
+    }, [goNext, isPaused]);
+
+    const current = slides[index];
 
     return (
-        <div className={styles.carousel}>
+        <section
+            className={styles.carousel}
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            aria-label="Promociones destacadas"
+        >
             <AnimatePresence mode="wait">
                 <motion.div
                     key={index}
@@ -73,61 +95,79 @@ const HeroCarousel = () => {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 1.5 }}
+                    transition={{ duration: 0.7 }}
                 >
-                    <div
+                    <motion.div
                         className={styles.image}
-                        style={{ backgroundImage: `url(${images[index].url})` }}
+                        style={{ backgroundImage: `url(${current.url})` }}
+                        initial={{ scale: 1.08 }}
+                        animate={{ scale: 1 }}
+                        transition={{ duration: 7.5, ease: 'linear' }}
                     />
                     <div className={styles.overlay} />
-                    <div className={styles.content}>
+
+                    <div className={`container ${styles.content}`}>
                         <motion.span
-                            initial={{ y: 20, opacity: 0 }}
-                            animate={{ y: 0, opacity: 1 }}
-                            transition={{ delay: 0.5 }}
                             className={styles.tag}
+                            initial={{ y: 16, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            transition={{ delay: 0.15, duration: 0.5 }}
                         >
-                            DISTRIBUIDORA MAYORISTA
+                            <FiTruck /> {current.tag}
                         </motion.span>
-                        <motion.h2
-                            initial={{ y: 30, opacity: 0 }}
-                            animate={{ y: 0, opacity: 1 }}
-                            transition={{ delay: 0.7 }}
+                        <motion.h1
                             className={styles.title}
+                            initial={{ y: 24, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            transition={{ delay: 0.25, duration: 0.55 }}
                         >
-                            {images[index].title}
-                        </motion.h2>
+                            {current.title}
+                        </motion.h1>
                         <motion.p
-                            initial={{ y: 20, opacity: 0 }}
-                            animate={{ y: 0, opacity: 1 }}
-                            transition={{ delay: 0.9 }}
                             className={styles.subtitle}
-                        >
-                            {images[index].subtitle}
-                        </motion.p>
-                        <motion.button
                             initial={{ y: 20, opacity: 0 }}
                             animate={{ y: 0, opacity: 1 }}
-                            transition={{ delay: 1.1 }}
-                            className={styles.ctaBtn}
-                            onClick={() => window.dispatchEvent(new CustomEvent('openDiscountPopup'))}
+                            transition={{ delay: 0.38, duration: 0.55 }}
                         >
-                            Ver Catálogo De Productos
-                        </motion.button>
+                            {current.subtitle}
+                        </motion.p>
+                        <motion.div
+                            className={styles.ctaRow}
+                            initial={{ y: 20, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            transition={{ delay: 0.5, duration: 0.55 }}
+                        >
+                            <a href="#catalogo" className={styles.ctaBtn}>
+                                Ver catálogo <FiArrowRight />
+                            </a>
+                            <Link to="/combos" className={styles.ctaGhost}>
+                                Combos con descuento
+                            </Link>
+                        </motion.div>
                     </div>
                 </motion.div>
             </AnimatePresence>
 
-            <div className={styles.indicators}>
-                {images.map((_, i) => (
-                    <div
-                        key={i}
-                        className={`${styles.dot} ${index === i ? styles.active : ''}`}
-                        onClick={() => setIndex(i)}
-                    />
-                ))}
+            {/* Controles */}
+            <div className={styles.controls}>
+                <div className={styles.dots}>
+                    {slides.map((slide, i) => (
+                        <button
+                            key={slide.tag + i}
+                            type="button"
+                            aria-label={`Ir al slide ${i + 1}`}
+                            className={`${styles.dot} ${i === index ? styles.dotActive : ''}`}
+                            onClick={() => setIndex(i)}
+                        />
+                    ))}
+                </div>
+                <div className={styles.arrows}>
+                    <span className={styles.counter}>{String(index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</span>
+                    <button type="button" className={styles.arrowBtn} onClick={goPrev} aria-label="Anterior"><FiChevronLeft /></button>
+                    <button type="button" className={styles.arrowBtn} onClick={goNext} aria-label="Siguiente"><FiChevronRight /></button>
+                </div>
             </div>
-        </div>
+        </section>
     );
 };
 

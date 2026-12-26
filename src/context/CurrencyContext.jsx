@@ -1,16 +1,23 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import settingsApi from '../api/settings.api';
+import { DEFAULT_WHOLESALE_MIN_QUANTITY } from '../utils/pricing';
 
 const CurrencyContext = createContext();
+
+const DEFAULT_GRID_DESKTOP = 5;
+const DEFAULT_GRID_MOBILE = 2;
 
 export const CurrencyProvider = ({ children }) => {
     const [exchangeRate, setExchangeRate] = useState(1);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [suggestedPricePercentage, setSuggestedPricePercentage] = useState(10);
+    const [wholesaleMinQuantity, setWholesaleMinQuantity] = useState(DEFAULT_WHOLESALE_MIN_QUANTITY);
+    const [gridColumnsDesktop, setGridColumnsDesktop] = useState(DEFAULT_GRID_DESKTOP);
+    const [gridColumnsMobile, setGridColumnsMobile] = useState(DEFAULT_GRID_MOBILE);
 
     const fetchExchangeRate = async () => {
-        // Para este negocio, mantendremos la relación 1:1 ya que los precios se cargan directamente en ARS
+        // Los precios se cargan directamente en ARS: relación 1:1
         setExchangeRate(1);
         setLoading(false);
     };
@@ -19,7 +26,15 @@ export const CurrencyProvider = ({ children }) => {
         try {
             const result = await settingsApi.get();
             if (result.success && result.data) {
-                setSuggestedPricePercentage(result.data.suggestedPricePercentage);
+                const data = result.data;
+                setSuggestedPricePercentage(Number(data.suggestedPricePercentage) || 10);
+                setWholesaleMinQuantity(Number(data.wholesaleMinQuantity) || DEFAULT_WHOLESALE_MIN_QUANTITY);
+
+                const desktop = Number(data.gridColumnsDesktop);
+                setGridColumnsDesktop([3, 4, 5, 6].includes(desktop) ? desktop : DEFAULT_GRID_DESKTOP);
+
+                const mobile = Number(data.gridColumnsMobile);
+                setGridColumnsMobile([1, 2].includes(mobile) ? mobile : DEFAULT_GRID_MOBILE);
             }
         } catch (err) {
             console.error('Error fetching settings:', err);
@@ -39,12 +54,10 @@ export const CurrencyProvider = ({ children }) => {
         });
     };
 
-    const convertToARS = (amount) => {
-        return amount; // Ya están en ARS
-    };
+    const convertToARS = (amount) => amount; // Ya están en ARS
 
-    const calculateSuggestedPrice = (basePriceUSD) => {
-        return basePriceUSD * (1 + suggestedPricePercentage / 100);
+    const calculateSuggestedPrice = (basePrice) => {
+        return basePrice * (1 + suggestedPricePercentage / 100);
     };
 
     const value = {
@@ -52,7 +65,11 @@ export const CurrencyProvider = ({ children }) => {
         loading,
         error,
         suggestedPricePercentage,
+        wholesaleMinQuantity,
+        gridColumnsDesktop,
+        gridColumnsMobile,
         setSuggestedPricePercentage,
+        setWholesaleMinQuantity,
         formatInUSD,
         convertToARS,
         calculateSuggestedPrice,

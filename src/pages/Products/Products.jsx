@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getProducts } from '../../api/product.api';
 import { getCategories } from '../../api/category.api';
+import { useCurrency } from '../../context/CurrencyContext';
 import ProductCard from '../../components/ProductCard/ProductCard';
 import styles from './Products.module.css';
-import { FiSearch, FiGrid, FiList, FiChevronDown } from 'react-icons/fi';
+import { FiSearch, FiGrid, FiList, FiChevronDown, FiX, FiPackage } from 'react-icons/fi';
 
 const LIMIT = 20;
 
@@ -14,114 +15,119 @@ const Products = () => {
     const [search, setSearch] = useState('');
     const [categoria, setCategoria] = useState('');
     const [viewMode, setViewMode] = useState('grid');
-    const [expandedProductId, setExpandedProductId] = useState(null);
     const [categories, setCategories] = useState([]);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [totalResults, setTotalResults] = useState(0);
+    const requestSeq = useRef(0);
+    const { gridColumnsDesktop, gridColumnsMobile } = useCurrency();
+    const gridStyle = { '--cols-desktop': gridColumnsDesktop, '--cols-mobile': gridColumnsMobile };
 
-    // Carga inicial / cuando cambian filtros (resetea la lista)
-    const fetchProducts = useCallback(async (resetPage = false) => {
-        const currentPage = resetPage ? 1 : page;
-        if (resetPage) {
-            setLoading(true);
-            setProducts([]);
-            setPage(1);
-        } else {
-            setLoadingMore(true);
-        }
+    const fetchProducts = useCallback(async (targetPage = 1, append = false) => {
+        const seq = ++requestSeq.current;
+        if (append) setLoadingMore(true);
+        else setLoading(true);
 
         try {
-            const data = await getProducts({ search, categoria, page: currentPage, limit: LIMIT });
-            if (resetPage) {
-                setProducts(data.products || []);
-            } else {
-                setProducts(prev => [...prev, ...(data.products || [])]);
-            }
+            const data = await getProducts({ search: search.trim(), categoria, page: targetPage, limit: LIMIT });
+            if (seq !== requestSeq.current) return; // respuesta vieja: ignorar
+            const incoming = data.products || [];
+            setProducts(prev => (append ? [...prev, ...incoming] : incoming));
+            setPage(data.currentPage || targetPage);
             setTotalPages(data.totalPages || 1);
             setTotalResults(data.totalResults || 0);
         } catch (error) {
             console.error('Error fetching products:', error);
+            if (seq === requestSeq.current && !append) {
+                setProducts([]);
+                setTotalResults(0);
+            }
         } finally {
-            setLoading(false);
-            setLoadingMore(false);
+            if (seq === requestSeq.current) {
+                setLoading(false);
+                setLoadingMore(false);
+            }
         }
-    }, [search, categoria, page]);
+    }, [search, categoria]);
 
-    // Cargar categorías una vez
     useEffect(() => {
+        let active = true;
         const fetchCats = async () => {
             try {
                 const cats = await getCategories();
-                setCategories(cats.map(c => c.name));
+                if (active) setCategories(cats.map(c => c.name));
             } catch (error) {
                 console.error('Error fetching categories:', error);
             }
         };
         fetchCats();
+        return () => { active = false; };
     }, []);
 
-    // Cuando cambian los filtros, resetear y cargar desde página 1
     useEffect(() => {
-        const delayDebounceFn = setTimeout(() => {
-            fetchProducts(true);
-        }, 500);
-        return () => clearTimeout(delayDebounceFn);
-    }, [search, categoria]);
-
-    // Cuando cambia la página (y no es reset), cargar más
-    useEffect(() => {
-        if (page === 1) return; // ya manejado por el efecto de arriba
-        fetchProducts(false);
-    }, [page]);
+        const timer = setTimeout(() => fetchProducts(1, false), 400);
+        return () => clearTimeout(timer);
+    }, [fetchProducts]);
 
     const handleLoadMore = () => {
-        setPage(prev => prev + 1);
-    };
-
-    const handleToggleAccordion = (productId) => {
-        setExpandedProductId(prev => prev === productId ? null : productId);
+        if (loadingMore || page >= totalPages) return;
+        fetchProducts(page + 1, true);
     };
 
     return (
         <div className={styles.page}>
             <div className="container">
                 <header className={styles.header}>
-                    <h1 className={styles.title}>Nuestros Productos</h1>
-                    <p className={styles.subtitle}>Calidad y nutrición para tus mascotas.</p>
+                    <span className={styles.eyebrow}>Catálogo mayorista</span>
+                    <h1 className={styles.title}>Nuestros productos</h1>
+                    <p className={styles.subtitle}>
+                        Elegí entre bolsa cerrada, precio por mayor o venta suelta por kilo. Calidad y stock permanente para tu negocio.
+                    </p>
                 </header>
             </div>
 
             <section className={styles.controlsSection}>
-                <div className={styles.controlsContainer}>
-                    <div className={styles.searchWrapper}>
-                        <div className={styles.searchBar}>
-                            <FiSearch className={styles.searchIcon} />
-                            <input
-                                type="text"
-                                placeholder="Buscar alimento o marca..."
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                className={styles.searchInput}
-                            />
+                <div className="container">
+                    <div className={styles.controlsContainer}>
+                        <div className={styles.searchWrapper}>
+                            <div className={styles.searchBar}>
+                                <FiSearch className={styles.searchIcon} />
+                                <input
+                                    type="text"
+                                    placeholder="Buscar por nombre o SKU..."
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    className={styles.searchInput}
+                                    aria-label="Buscar productos"
+                                />
+                                {search && (
+                                    <button type="button" className={styles.clearSearch} onClick={() => setSearch('')} aria-label="Limpiar búsqueda">
+                                        <FiX />
+                                    </button>
+                                )}
+                            </div>
                         </div>
-                    </div>
 
-                    <div className={styles.viewToggle}>
-                        <button
-                            className={`${styles.toggleBtn} ${viewMode === 'grid' ? styles.active : ''}`}
-                            onClick={() => setViewMode('grid')}
-                            title="Vista Cuadrícula"
-                        >
-                            <FiGrid />
-                        </button>
-                        <button
-                            className={`${styles.toggleBtn} ${viewMode === 'list' ? styles.active : ''}`}
-                            onClick={() => setViewMode('list')}
-                            title="Vista Lista"
-                        >
-                            <FiList />
-                        </button>
+                        <div className={styles.viewToggle} role="group" aria-label="Vista">
+                            <button
+                                type="button"
+                                className={`${styles.toggleBtn} ${viewMode === 'grid' ? styles.active : ''}`}
+                                onClick={() => setViewMode('grid')}
+                                title="Vista cuadrícula"
+                                aria-label="Vista cuadrícula"
+                            >
+                                <FiGrid />
+                            </button>
+                            <button
+                                type="button"
+                                className={`${styles.toggleBtn} ${viewMode === 'list' ? styles.active : ''}`}
+                                onClick={() => setViewMode('list')}
+                                title="Vista lista"
+                                aria-label="Vista lista"
+                            >
+                                <FiList />
+                            </button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -130,6 +136,7 @@ const Products = () => {
                 <div className={styles.categoriesSection}>
                     <div className={styles.horizontalCategories}>
                         <button
+                            type="button"
                             className={`${styles.catBtn} ${categoria === '' ? styles.catActive : ''}`}
                             onClick={() => setCategoria('')}
                         >
@@ -137,6 +144,7 @@ const Products = () => {
                         </button>
                         {categories.map(cat => (
                             <button
+                                type="button"
                                 key={cat}
                                 className={`${styles.catBtn} ${categoria === cat ? styles.catActive : ''}`}
                                 onClick={() => setCategoria(cat)}
@@ -149,48 +157,48 @@ const Products = () => {
 
                 <main className={styles.mainContent}>
                     {loading ? (
-                        <div className={styles.loader}>Cargando productos...</div>
+                        <div className="loader">Cargando productos...</div>
                     ) : (
                         <>
                             {totalResults > 0 && (
-                                <p className={styles.resultsCount}>
-                                    Mostrando <strong>{products.length}</strong> de <strong>{totalResults}</strong> productos
-                                </p>
+                                <div className={styles.resultsRow}>
+                                    <p className={styles.resultsCount}>
+                                        Mostrando <strong>{products.length}</strong> de <strong>{totalResults}</strong> productos
+                                    </p>
+                                    {categoria && (
+                                        <span className={styles.activeFilter}>{categoria}</span>
+                                    )}
+                                </div>
                             )}
 
-                            <div className={viewMode === 'grid' ? styles.grid : styles.list}>
-                                {products.length > 0 ? (
-                                    products.map(product => (
+                            {products.length > 0 ? (
+                                <div className={viewMode === 'grid' ? styles.grid : styles.list} style={viewMode === 'grid' ? gridStyle : undefined}>
+                                    {products.map(product => (
                                         <ProductCard
                                             key={product._id}
                                             product={product}
                                             viewMode={viewMode}
-                                            isExpanded={expandedProductId === product._id}
-                                            onToggleAccordion={() => handleToggleAccordion(product._id)}
                                         />
-                                    ))
-                                ) : (
-                                    <div className={styles.noResults}>
-                                        <p>No se encontraron productos con estos criterios.</p>
-                                    </div>
-                                )}
-                            </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className={styles.noResults}>
+                                    <FiPackage />
+                                    <h3>No encontramos productos</h3>
+                                    <p>Probá con otra búsqueda o categoría distinta.</p>
+                                </div>
+                            )}
 
                             {page < totalPages && (
                                 <div className={styles.loadMoreContainer}>
                                     <button
+                                        type="button"
                                         className={styles.loadMoreBtn}
                                         onClick={handleLoadMore}
                                         disabled={loadingMore}
                                     >
-                                        {loadingMore ? (
-                                            'Cargando...'
-                                        ) : (
-                                            <>
-                                                <FiChevronDown />
-                                                Cargar más productos
-                                            </>
-                                        )}
+                                        <FiChevronDown />
+                                        {loadingMore ? 'Cargando...' : 'Cargar más productos'}
                                     </button>
                                 </div>
                             )}

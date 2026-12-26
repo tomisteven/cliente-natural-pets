@@ -14,3 +14,8 @@ export const deleteCategory = async (id) => {
     const response = await api.delete(`/categories/${id}`);
     return response.data;
 };
+
+export const reorderCategories = async (orderedIds) => {
+    const response = await api.put('/categories/reorder', { orderedIds });
+    return response.data;
+};

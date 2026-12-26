@@ -74,7 +74,10 @@ const OrderTicket = ({ order }) => {
                 {order.items.map((item, index) => (
                     <div key={index} className="item-row">
                         <span className="col-qty">{item.quantity}</span>
-                        <span className="col-desc">{item.nombre}</span>
+                        <span className="col-desc">
+                            {item.nombre}
+                            {item.type === 'combo' ? ' (combo)' : item.purchaseMode === 'kilo' ? ' (suelto x kg)' : ''}
+                        </span>
                         <span className="col-total">{formatCurrency(item.precio * item.quantity)}</span>
                     </div>
                 ))}
@@ -94,7 +97,7 @@ const OrderTicket = ({ order }) => {
                     </div>
                 )}
                 <div className="total-row">
-                    <span>SUBTOTAL: {formatCurrency(order.total)} ARS</span>
+                    <span>TOTAL: {formatCurrency(order.total)} ARS</span>
                 </div>
             </div>
 

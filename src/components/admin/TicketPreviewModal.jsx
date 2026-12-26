@@ -104,7 +104,7 @@ const TicketPreviewModal = ({ order, onClose }) => {
                 ${order.items.map(item => `
                     <div class="item-row">
                         <span class="col-qty">${item.quantity}</span>
-                        <span class="col-desc">${item.nombre}</span>
+                        <span class="col-desc">${item.nombre}${item.type === 'combo' ? ' (combo)' : item.purchaseMode === 'kilo' ? ' (suelto x kg)' : ''}</span>
                         <span class="col-total">$${(item.precio * item.quantity).toLocaleString('es-AR')}</span>
                     </div>
                 `).join('')}

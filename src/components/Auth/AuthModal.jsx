@@ -1,22 +1,40 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiX, FiMail, FiLock, FiUser, FiArrowRight } from 'react-icons/fi';
+import { FiX, FiMail, FiLock, FiUser, FiArrowRight, FiEye, FiEyeOff, FiAlertCircle } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 import styles from './AuthModal.module.css';
 
 const AuthModal = ({ isOpen, onClose }) => {
     const [isLogin, setIsLogin] = useState(true);
-    const [formData, setFormData] = useState({
-        nombre: '',
-        email: '',
-        password: ''
-    });
+    const [showPassword, setShowPassword] = useState(false);
+    const [formData, setFormData] = useState({ nombre: '', email: '', password: '' });
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const { login, register } = useAuth();
 
+    useEffect(() => {
+        if (!isOpen) return undefined;
+        const onKeyDown = (e) => { if (e.key === 'Escape') onClose(); };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [isOpen, onClose]);
+
+    useEffect(() => {
+        if (isOpen) {
+            setError('');
+            setFormData({ nombre: '', email: '', password: '' });
+            setIsLogin(true);
+            setShowPassword(false);
+        }
+    }, [isOpen]);
+
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+
+    const switchMode = () => {
+        setIsLogin(prev => !prev);
+        setError('');
     };
 
     const handleSubmit = async (e) => {
@@ -27,48 +45,69 @@ const AuthModal = ({ isOpen, onClose }) => {
         try {
             let result;
             if (isLogin) {
-                result = await login({ email: formData.email, password: formData.password });
+                result = await login({ email: formData.email.trim(), password: formData.password });
             } else {
-                result = await register(formData);
+                result = await register({
+                    nombre: formData.nombre.trim(),
+                    email: formData.email.trim(),
+                    password: formData.password
+                });
             }
 
             if (result.success) {
                 onClose();
             } else {
-                setError(result.message);
+                setError(result.message || 'No se pudo completar la operación');
             }
         } catch (err) {
-            setError('Ocurrió un error inesperado');
+            setError('Ocurrió un error inesperado. Intentá nuevamente.');
         } finally {
             setLoading(false);
         }
     };
 
-    if (!isOpen) return null;
-
     return (
         <AnimatePresence>
-            <div className={styles.overlay} onClick={onClose}>
+            {isOpen && (
                 <motion.div
-                    className={styles.modal}
-                    onClick={e => e.stopPropagation()}
-                    initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                    className={styles.overlay}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={onClose}
                 >
-                    <button className={styles.closeBtn} onClick={onClose}>
-                        <FiX />
-                    </button>
+                    <motion.div
+                        className={styles.modal}
+                        onClick={e => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.94, y: 18 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.94, y: 18 }}
+                        transition={{ duration: 0.2 }}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={isLogin ? 'Iniciar sesión' : 'Crear cuenta'}
+                    >
+                        <button className={styles.closeBtn} onClick={onClose} aria-label="Cerrar">
+                            <FiX />
+                        </button>
 
-                    <div className={styles.content}>
-                        <h2 className={styles.title}>
-                            {isLogin ? 'Bienvenido de nuevo' : 'Crea tu cuenta'}
-                        </h2>
-                        <p className={styles.subtitle}>
-                            {isLogin ? 'Ingresa para gestionar tu perfil y puntos.' : 'Únete a Oud & Essence y comienza a sumar puntos.'}
-                        </p>
+                        <div className={styles.head}>
+                            <span className={styles.badge}>{isLogin ? 'Bienvenido de nuevo' : 'Nueva cuenta'}</span>
+                            <h2 className={styles.title}>
+                                {isLogin ? 'Ingresá a tu cuenta' : 'Creá tu cuenta'}
+                            </h2>
+                            <p className={styles.subtitle}>
+                                {isLogin
+                                    ? 'Gestioná tus pedidos, tus puntos y tus beneficios mayoristas.'
+                                    : 'Sumá puntos en cada compra y accedé a ofertas exclusivas.'}
+                            </p>
+                        </div>
 
-                        {error && <div className={styles.error}>{error}</div>}
+                        {error && (
+                            <div className={styles.error}>
+                                <FiAlertCircle /> <span>{error}</span>
+                            </div>
+                        )}
 
                         <form onSubmit={handleSubmit} className={styles.form}>
                             {!isLogin && (
@@ -77,10 +116,11 @@ const AuthModal = ({ isOpen, onClose }) => {
                                     <input
                                         type="text"
                                         name="nombre"
-                                        placeholder="Nombre completo"
+                                        placeholder="Nombre y apellido"
                                         value={formData.nombre}
                                         onChange={handleChange}
-                                        required={!isLogin}
+                                        autoComplete="name"
+                                        required
                                     />
                                 </div>
                             )}
@@ -93,6 +133,7 @@ const AuthModal = ({ isOpen, onClose }) => {
                                     placeholder="Correo electrónico"
                                     value={formData.email}
                                     onChange={handleChange}
+                                    autoComplete="email"
                                     required
                                 />
                             </div>
@@ -100,21 +141,31 @@ const AuthModal = ({ isOpen, onClose }) => {
                             <div className={styles.inputGroup}>
                                 <FiLock className={styles.inputIcon} />
                                 <input
-                                    type="password"
+                                    type={showPassword ? 'text' : 'password'}
                                     name="password"
                                     placeholder="Contraseña"
                                     value={formData.password}
                                     onChange={handleChange}
+                                    minLength={6}
+                                    autoComplete={isLogin ? 'current-password' : 'new-password'}
                                     required
                                 />
+                                <button
+                                    type="button"
+                                    className={styles.eyeBtn}
+                                    onClick={() => setShowPassword(prev => !prev)}
+                                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                                >
+                                    {showPassword ? <FiEyeOff /> : <FiEye />}
+                                </button>
                             </div>
 
                             <button type="submit" className={styles.submitBtn} disabled={loading}>
                                 {loading ? (
-                                    <div className={styles.spinner}></div>
+                                    <span className={styles.spinner} aria-label="Cargando" />
                                 ) : (
                                     <>
-                                        {isLogin ? 'Iniciar Sesión' : 'Crear Cuenta Gratis'}
+                                        {isLogin ? 'Iniciar sesión' : 'Crear cuenta'}
                                         <FiArrowRight />
                                     </>
                                 )}
@@ -122,16 +173,14 @@ const AuthModal = ({ isOpen, onClose }) => {
                         </form>
 
                         <div className={styles.footer}>
-                            <span>
-                                {isLogin ? '¿No tienes cuenta?' : '¿Ya tienes cuenta?'}
-                            </span>
-                            <button className={styles.toggleBtn} onClick={() => setIsLogin(!isLogin)}>
-                                {isLogin ? 'Regístrate aquí' : 'Inicia sesión aquí'}
+                            <span>{isLogin ? '¿No tenés cuenta?' : '¿Ya tenés cuenta?'}</span>
+                            <button type="button" className={styles.toggleBtn} onClick={switchMode}>
+                                {isLogin ? 'Registrate acá' : 'Iniciá sesión'}
                             </button>
                         </div>
-                    </div>
+                    </motion.div>
                 </motion.div>
-            </div>
+            )}
         </AnimatePresence>
     );
 };

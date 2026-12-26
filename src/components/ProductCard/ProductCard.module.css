@@ -1,790 +1,642 @@
 .card {
-    background-color: var(--card-bg);
-    border: 1px solid var(--border-color);
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
-    transition: var(--transition-smooth);
-    position: relative;
     height: 100%;
-    border-radius: var(--radius-lg);
-    overflow: hidden;
+    padding: 0.55rem;
+    background: var(--gradient-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 22px;
     box-shadow: var(--shadow-sm);
+    transition: transform 0.35s cubic-bezier(0.22, 0.8, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+/* Marco con degradado esmeralda → ámbar al pasar el mouse */
+.card::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: 3;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: linear-gradient(140deg, rgba(56, 189, 248, 0.85), rgba(251, 146, 60, 0.68) 55%, rgba(56, 189, 248, 0.25));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
 }
 
 .card:hover {
-    transform: translateY(-10px);
-    border-color: var(--accent-color);
-    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.15);
+    transform: translateY(-6px);
+    border-color: transparent;
+    box-shadow: 0 26px 52px -26px rgba(14, 165, 233, 0.55), var(--shadow-md);
 }
 
-.imageWrapper {
+.card:hover::after { opacity: 1; }
+
+.soldOut { opacity: 0.82; }
+
+/* ---------- Imagen ---------- */
+.media {
     position: relative;
-    aspect-ratio: 1/1;
+    aspect-ratio: 4 / 3;
+    border-radius: 16px;
     overflow: hidden;
-    background-color: #f8fafc;
-    /* Consistent light background for product images */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    border-bottom: 1px solid var(--border-color);
+    background: var(--surface-2);
+    flex-shrink: 0;
 }
 
-.image {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-    transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+.thumb { transition: transform 0.65s cubic-bezier(0.22, 0.8, 0.3, 1); }
+
+.card:hover .thumb { transform: scale(1.07); }
+
+.mediaLink {
+    display: block;
+    width: 100%;
+    height: 100%;
+    color: inherit;
 }
 
-.card:hover .image {
-    transform: scale(1.05);
-}
-
-.skuBadge {
+/* Pista visual de "Ver detalle" al hacer hover sobre la tarjeta */
+.viewDetail {
     position: absolute;
-    top: 0.75rem;
-    left: 0.75rem;
-    background: rgba(15, 23, 42, 0.6);
-    backdrop-filter: blur(4px);
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.42rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(3, 14, 28, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.28);
     color: #fff;
-    padding: 0.25rem 0.6rem;
-    font-size: 0.6rem;
-    font-weight: 600;
-    border-radius: 4px;
-    z-index: 5;
-    letter-spacing: 0.5px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.9);
+    transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
 }
 
+.card:hover .viewDetail {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+@media (hover: none) {
+    .viewDetail { display: none; }
+}
+
+.mediaShade {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: linear-gradient(180deg, rgba(3, 14, 28, 0.32) 0%, transparent 34%, transparent 58%, rgba(3, 14, 28, 0.58) 100%);
+    pointer-events: none;
+}
+
+.badges {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.6rem;
+    right: 0.6rem;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.4rem;
+    pointer-events: none;
+}
+
+.stockBadge,
+.wholesaleBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+.stockBadge {
+    background: rgba(220, 38, 38, 0.92);
+    color: #fff;
+    box-shadow: 0 8px 18px -8px rgba(220, 38, 38, 0.85);
+}
+
+.wholesaleBadge {
+    margin-left: auto;
+    background: var(--gradient-accent);
+    color: #2a1a00;
+    box-shadow: 0 8px 18px -8px rgba(249, 115, 22, 0.9);
+}
+
+.wholesaleBadge svg { font-size: 0.78rem; }
+
+.categoryChip {
+    position: absolute;
+    left: 0.6rem;
+    bottom: 0.55rem;
+    z-index: 2;
+    max-width: calc(100% - 1.2rem);
+    padding: 0.26rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(3, 14, 28, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+/* ---------- Contenido ---------- */
 .content {
-    padding: 1.25rem;
     display: flex;
     flex-direction: column;
-    flex-grow: 1;
-    position: relative;
-    background: var(--card-bg);
+    flex: 1;
+    min-width: 0;
+    gap: 0.5rem;
+    padding: 0.8rem 0.45rem 0.35rem;
 }
 
-.brand {
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-    letter-spacing: 1.5px;
-    font-weight: 700;
-    margin-bottom: 0.4rem;
+.titleRow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
 }
 
 .name {
     font-family: var(--font-display);
-    font-size: 0.95rem;
+    font-size: 1rem;
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.22;
     color: var(--text-primary);
-    margin-bottom: 1rem;
-    letter-spacing: -0.2px;
-    text-transform: uppercase;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.44em;
+    transition: color 0.25s ease;
 }
 
-.priceContainer {
+.card:hover .name { color: var(--accent-hover); }
+
+.nameLink {
+    color: inherit;
+    display: inline;
+}
+
+.nameLink:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--accent-color);
+}
+
+.sku {
+    padding-top: 0.15rem;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+/* ---------- Bloque de precio ---------- */
+.priceBox {
+    position: relative;
+    overflow: hidden;
+    padding: 0.7rem 0.75rem;
+    border-radius: 15px;
+    background:
+        radial-gradient(120% 130% at 0% 0%, var(--accent-soft), transparent 58%),
+        var(--surface-2);
+    border: 1px solid var(--border-color);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.card:hover .priceBox {
+    border-color: rgba(56, 189, 248, 0.38);
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.1);
+}
+
+.priceTop {
     display: flex;
+    align-items: flex-start;
     justify-content: space-between;
-    align-items: flex-end;
-    margin-bottom: 0.5rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--border-color);
-    margin-top: auto;
-}
-
-.prices {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-    width: 100%;
-}
-
-.priceRow {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    gap: 0.45rem;
 }
 
 .priceLabel {
-    font-size: 0.65rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.price {
-    font-size: 1.35rem;
-    font-weight: 800;
-    color: var(--accent-color);
-    font-family: var(--font-display);
-    letter-spacing: -0.5px;
-}
-
-.suggestedRow {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-top: 0.4rem;
-    border-top: 1px dashed var(--border-color);
-}
-
-.suggestedLabel {
-    font-size: 0.6rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-}
-
-.suggestedAmount {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-.stock {
-    font-size: 0.7rem;
-    color: var(--text-secondary);
-    margin-bottom: 0.5rem;
-}
-
-/* Image Overlay for Cart Button */
-.imageOverlay {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: linear-gradient(to top, rgba(15, 23, 42, 0.4), transparent);
-    padding: 2rem 1rem 1.25rem;
-    display: flex;
-    justify-content: center;
-    opacity: 0;
-    transform: translateY(10px);
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    backdrop-filter: blur(2px);
-}
-
-.card:hover .imageOverlay {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-.cartBtn {
-    background: var(--accent-color);
-    border: none;
-    color: #ffffff;
-    padding: 0.6rem 2rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    cursor: pointer;
-    transition: var(--transition-smooth);
-    font-size: 0.8rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    border-radius: 50px;
-    box-shadow: 0 4px 12px rgba(3, 105, 161, 0.3);
-}
-
-.cartBtn:hover {
-    background: var(--accent-hover);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 15px rgba(3, 105, 161, 0.4);
-}
-
-.cartBtn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.outOfStock {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-    background-color: rgba(0, 0, 0, 0.8);
-    color: #fff;
-    padding: 0.2rem 0.5rem;
-    font-size: 0.6rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    z-index: 5;
-}
-
-/* List mode overrides */
-.listCard {
-    flex-direction: row;
-    min-height: 100px;
-    height: auto;
-    background-color: var(--bg-secondary);
-}
-
-.listCard:hover {
-    transform: none;
-    background-color: var(--input-bg);
-}
-
-.listCard .imageWrapper {
-    width: 100px;
-    min-height: 100px;
-    aspect-ratio: auto;
-    flex-shrink: 0;
-    padding: 0.5rem;
-    border-right: 1px solid var(--border-color);
-}
-
-.listCard .content {
-    flex-grow: 1;
-    padding: 0.8rem 1.5rem;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-}
-
-.listCard .info {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-width: 180px;
-    flex: 1;
-}
-
-.listCard .brand {
-    font-size: 0.55rem;
+    display: block;
     margin-bottom: 0.15rem;
-}
-
-.listCard .name {
-    margin-bottom: 0;
-    min-height: auto;
-    font-size: 0.8rem;
-}
-
-.listCard .priceContainer {
-    margin-bottom: 0;
-    min-width: 140px;
-}
-
-.listCard .prices {
-    text-align: right;
-}
-
-.listCard .priceRow,
-.listCard .suggestedRow {
-    justify-content: flex-end;
-    gap: 0.5rem;
-}
-
-.listCard .price {
-    font-size: 1rem;
-}
-
-.listCard .bulkSection {
-    margin: 0;
-    min-width: 140px;
-}
-
-.listCard .bulkToggle {
-    padding: 0.4rem 0.6rem;
-    font-size: 0.55rem;
-}
-
-.listCard .bulkPricesContainer {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    z-index: 10;
-    border-radius: 0 0 4px 4px;
-}
-
-.listCard .imageOverlay {
-    display: none;
-}
-
-.listCartBtn {
-    background: var(--accent-color);
-    border: none;
-    color: var(--bg-color);
-    padding: 0.6rem 1.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    font-size: 0.65rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border-radius: 4px;
-    margin-left: auto;
-    flex-shrink: 0;
-}
-
-.listCartBtn:hover {
-    background: var(--text-primary);
-    color: var(--accent-color);
-}
-
-.listCartBtn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.listCard .bulkBadge {
-    display: none;
-}
-
-@media (max-width: 900px) {
-    .listCard {
-        height: auto;
-        flex-direction: column;
-    }
-
-    .listCard .imageWrapper {
-        width: 100%;
-        height: 200px;
-        border-right: none;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    }
-
-    .listCard .content {
-        display: flex;
-        flex-direction: column;
-        padding: 1rem;
-        text-align: center;
-        gap: 1rem;
-    }
-
-    .listCard .info {
-        min-width: auto;
-    }
-
-    .listCard .prices {
-        text-align: center;
-    }
-
-    .listCard .priceRow,
-    .listCard .suggestedRow {
-        justify-content: center;
-    }
-
-    .listCard .priceContainer {
-        align-items: center;
-    }
-
-    .listCard .bulkSection {
-        width: 100%;
-    }
-
-    .listCartBtn {
-        width: 100%;
-        margin-left: 0;
-    }
-}
-
-/* Bulk Pricing Badge */
-.bulkBadge {
-    position: absolute;
-    top: 0.4rem;
-    left: 0.4rem;
-    background: linear-gradient(135deg, #22c55e, #16a34a);
-    color: #fff;
-    padding: 0.2rem 0.5rem;
-    font-size: 0.5rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    z-index: 5;
-    border-radius: 2px;
-    box-shadow: 0 2px 6px rgba(34, 197, 94, 0.4);
-}
-
-.bulkBadge svg {
-    font-size: 0.55rem;
-}
-
-/* Bulk Pricing Section */
-.bulkSection {
-    margin-top: 0.4rem;
-    margin-bottom: 0.6rem;
-}
-
-.bulkToggle {
-    width: 100%;
-    background: linear-gradient(135deg, rgba(34, 197, 94, 0.15), rgba(34, 197, 94, 0.08));
-    border: 1px solid rgba(34, 197, 94, 0.4);
-    color: #22c55e;
-    padding: 0.5rem 0.7rem;
     font-size: 0.6rem;
-    font-weight: 600;
-    letter-spacing: 0.2px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    border-radius: 4px;
-}
-
-.bulkToggle:hover {
-    background: linear-gradient(135deg, rgba(34, 197, 94, 0.25), rgba(34, 197, 94, 0.15));
-    border-color: #22c55e;
-    transform: translateY(-1px);
-}
-
-.bulkToggleOpen {
-    background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(34, 197, 94, 0.1));
-    border-color: #22c55e;
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-}
-
-.bulkToggleText {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.bulkChevron {
-    transition: transform 0.3s ease;
-    font-size: 1rem;
-}
-
-.bulkToggleOpen .bulkChevron {
-    transform: rotate(180deg);
-}
-
-.bulkPricesContainer {
-    overflow: hidden;
-    background: var(--bg-secondary);
-    border: 1px solid rgba(34, 197, 94, 0.3);
-    border-top: none;
-    border-radius: 0 0 6px 6px;
-}
-
-.bulkPricesList {
-    padding: 0.5rem;
-}
-
-.bulkHeader {
-    display: grid;
-    grid-template-columns: 1fr 1.5fr 0.8fr;
-    gap: 0.5rem;
-    padding: 0.4rem 0.6rem;
-    font-size: 0.55rem;
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--text-secondary);
-    border-bottom: 1px solid var(--border-color);
-    margin-bottom: 0.4rem;
+    color: var(--text-muted);
 }
 
-.bulkPriceItem {
-    display: grid;
-    grid-template-columns: 1fr 1.5fr 0.8fr;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.6rem;
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 4px;
-    transition: all 0.2s ease;
-    margin-bottom: 0.3rem;
-}
-
-.bulkPriceItem:last-child {
-    margin-bottom: 0;
-}
-
-.bulkPriceItem:hover {
-    border-color: #22c55e;
-    background: rgba(34, 197, 94, 0.05);
-}
-
-.bulkQty {
+.priceMain {
     display: flex;
-    align-items: center;
+    align-items: baseline;
+    flex-wrap: wrap;
     gap: 0.3rem;
 }
 
-.bulkQtyNumber {
-    font-size: 0.95rem;
-    font-weight: 800;
-    color: var(--accent-color);
+.priceMain strong {
+    font-family: var(--font-display);
+    font-size: 1.62rem;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+    background: linear-gradient(120deg, var(--text-primary) 45%, var(--accent-hover) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
 }
 
-.bulkPriceInfo {
+.priceMain span {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.weightChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    flex-shrink: 0;
+    padding: 0.28rem 0.5rem;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 0.66rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.tiers {
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--border-strong);
+}
+
+.tierRow {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    font-size: 0.71rem;
+    line-height: 1.35;
+}
+
+.tierName {
+    color: var(--text-muted);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tierRow strong {
+    margin-left: auto;
+    color: var(--text-primary);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.tierRow em {
+    font-style: normal;
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.tierRowActive .tierName,
+.tierRowActive strong {
+    color: var(--accent-hover);
+}
+
+/* ---------- Aviso mayorista ---------- */
+.hint {
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 0.38rem;
+    padding: 0.38rem 0.5rem;
+    border-radius: 10px;
+    background: var(--secondary-soft);
+    border: 1px solid rgba(249, 115, 22, 0.28);
+    color: var(--secondary-color);
+    font-size: 0.69rem;
+    font-weight: 600;
+    line-height: 1.35;
 }
 
-.bulkPriceValue {
-    font-size: 0.9rem;
+.hint svg { flex-shrink: 0; font-size: 0.8rem; }
+
+.hintActive {
+    color: var(--success);
+    background: var(--success-soft);
+    border-color: rgba(52, 211, 153, 0.28);
+}
+
+/* ---------- Selector de modo ---------- */
+.modeSwitch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.25rem;
+    padding: 0.22rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-color);
+}
+
+.modeBtn {
+    padding: 0.42rem 0.35rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
     font-weight: 700;
-    color: var(--text-primary);
+    color: var(--text-secondary);
+    white-space: nowrap;
 }
 
-.bulkSavings {
-    background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(34, 197, 94, 0.1));
-    color: #22c55e;
-    padding: 0.25rem 0.5rem;
-    font-size: 0.65rem;
-    font-weight: 700;
-    border-radius: 4px;
-    text-align: center;
-    border: 1px solid rgba(34, 197, 94, 0.3);
-}
+.modeBtn:hover { color: var(--accent-hover); }
 
-.bulkSavingsHigh {
-    background: linear-gradient(135deg, #22c55e, #16a34a);
+.modeBtnActive,
+.modeBtnActive:hover {
+    background: var(--gradient-brand);
     color: #fff;
-    border: none;
-    box-shadow: 0 2px 6px rgba(34, 197, 94, 0.3);
+    box-shadow: 0 6px 14px -6px rgba(14, 165, 233, 0.65);
 }
 
-.listCard .bulkSection {
+/* ---------- Compra ---------- */
+.buyRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.15rem;
+}
+
+.qtyControl {
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--input-bg);
+    overflow: hidden;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.qtyControl:focus-within {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.qtyControl button {
+    width: 30px;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+}
+
+.qtyControl button:hover:not(:disabled) {
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+}
+
+.qtyControl button:disabled { opacity: 0.3; }
+
+.qtyControl input {
+    width: 32px;
+    height: 100%;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font-weight: 800;
+    font-size: 0.86rem;
+    outline: none;
+    -moz-appearance: textfield;
+}
+
+.qtyControl input::-webkit-outer-spin-button,
+.qtyControl input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
     margin: 0;
 }
 
-.listCard .bulkBadge {
-    display: none;
-}
-
-@media (max-width: 768px) {
-    .bulkToggle {
-        padding: 0.6rem 0.8rem;
-        font-size: 0.65rem;
-    }
-
-    .bulkHeader {
-        font-size: 0.5rem;
-    }
-
-    .bulkPriceItem {
-        padding: 0.5rem;
-    }
-
-    .bulkQtyNumber {
-        font-size: 0.85rem;
-    }
-
-    .bulkPriceValue {
-        font-size: 0.8rem;
-    }
-}
-
-/* Weight Selection Styles - Refactored for Compactness */
-.weightSelector {
-    margin-top: 1rem;
-    padding: 0.75rem 1rem;
-    background: var(--input-bg);
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-color);
+.lineTotal {
     display: flex;
     flex-direction: column;
-    gap: 0;
-    transition: all 0.3s ease;
+    align-items: flex-end;
+    line-height: 1.12;
+    min-width: 0;
 }
 
-.isExpanded {
-    padding-bottom: 1rem;
-    background: var(--bg-secondary);
-}
-
-.weightHeader {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    min-height: 40px;
-}
-
-.statInfo {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex: 1;
-}
-
-.onlyBagLabel {
-    font-size: 0.65rem;
+.lineTotal span {
+    font-size: 0.58rem;
     font-weight: 700;
-    color: var(--text-secondary);
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    background: var(--bg-secondary);
-    padding: 0.35rem 0.6rem;
-    border-radius: 6px;
-    border: 1px solid var(--border-color);
-    letter-spacing: 0.5px;
+    color: var(--text-muted);
 }
 
-.toggleWeightsBtn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    width: 100%;
-    background: var(--accent-color);
-    color: white;
-    border: none;
-    padding: 0.5rem 0.9rem;
-    border-radius: 8px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+.lineTotal strong {
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: var(--accent-hover);
     white-space: nowrap;
-    box-shadow: 0 4px 10px rgba(3, 105, 161, 0.2);
 }
 
-.toggleWeightsBtn:hover {
-    background: var(--accent-hover);
-    transform: translateY(-1px);
-}
-
-.activeToggle {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    border: 1px solid var(--border-color);
-}
-
-.expandedContent {
+.addBtn {
+    position: relative;
+    isolation: isolate;
     overflow: hidden;
     display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding-top: 1rem;
-}
-
-.expandedRow {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-top: 0.75rem;
-    border-top: 1px dashed var(--border-color);
-}
-
-.modeTabs {
-    display: flex;
-    background: var(--bg-secondary);
-    padding: 0.25rem;
-    border-radius: 8px;
-    gap: 0.25rem;
-    border: 1px solid var(--border-color);
-}
-
-.modeTab {
-    flex: 1;
-    padding: 0.45rem;
-    font-size: 0.65rem;
-    font-weight: 700;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--text-secondary);
-    transition: all 0.3s ease;
-    border: none;
-    cursor: pointer;
-    text-transform: uppercase;
-}
-
-.activeTab {
-    background: var(--card-bg);
-    color: var(--accent-color);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.stat {
-    display: flex;
-    flex-direction: column;
-}
-
-.statLabel {
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    font-weight: 700;
-    color: var(--text-secondary);
-    letter-spacing: 0.5px;
-}
-
-.statValue {
-    font-size: 1rem;
-    font-weight: 800;
-    color: var(--text-primary);
-    white-space: nowrap;
-}
-
-.statValueAccent {
-    font-size: 0.95rem;
-    font-weight: 800;
-    color: var(--accent-color);
-}
-
-.qtySelectorCompact {
-    display: flex;
-    align-items: center;
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 0.2rem;
-    gap: 0.2rem;
-}
-
-.qtyBtnSmall {
-    width: 26px;
-    height: 26px;
-    display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
-    border-radius: 4px;
-    color: var(--text-primary);
-    cursor: pointer;
-    font-size: 0.8rem;
-    transition: all 0.2s ease;
+    gap: 0.45rem;
+    width: 100%;
+    min-height: 42px;
+    padding: 0.6rem 0.8rem;
+    border-radius: 999px;
+    background: var(--gradient-brand);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    box-shadow: 0 10px 22px -12px rgba(14, 165, 233, 0.7);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease, box-shadow 0.25s ease;
 }
 
-.qtyBtnSmall:hover:not(:disabled) {
-    background: var(--accent-color);
-    color: white;
+.addBtn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+    transform: translateX(-160%) skewX(-18deg);
+    pointer-events: none;
+    z-index: -1;
 }
 
-.qtyBtnSmall:disabled {
-    opacity: 0.3;
-    cursor: not-allowed;
+.addBtn:hover:not(:disabled)::before { animation: shineSweep 0.7s ease; }
+
+.addBtn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+    box-shadow: 0 16px 28px -12px rgba(14, 165, 233, 0.8);
 }
 
-.qtyInputWrapperCompact {
-    display: flex;
-    align-items: center;
-    padding: 0 0.3rem;
+.addBtn:active:not(:disabled) { transform: scale(0.98); }
+
+.addBtn:disabled {
+    background: var(--surface-3);
+    color: var(--text-muted);
+    box-shadow: none;
 }
 
-.qtyInputCompact {
-    width: 32px;
-    background: transparent;
-    border: none;
-    text-align: center;
-    font-size: 0.95rem;
-    font-weight: 800;
-    color: var(--text-primary);
-    outline: none;
+/* ---------- Vista lista ---------- */
+.listCard {
+    flex-direction: row;
+    align-items: stretch;
+    padding: 0.65rem;
 }
 
-.qtyUnitCompact {
-    font-size: 0.55rem;
-    font-weight: 800;
-    color: var(--accent-color);
+.listCard .media {
+    width: 240px;
+    aspect-ratio: auto;
+    min-height: 235px;
+    border-radius: 17px;
+}
+
+.listCard .content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 320px);
+    grid-template-areas:
+        'title price'
+        'hint price'
+        'mode price'
+        'buy price'
+        'add price';
+    grid-template-rows: auto auto auto 1fr auto;
+    column-gap: 1.4rem;
+    row-gap: 0.5rem;
+    padding: 0.8rem 0.9rem 0.7rem 1.1rem;
+    align-items: start;
+}
+
+.listCard .titleRow { grid-area: title; }
+.listCard .name { font-size: 1.22rem; min-height: 0; -webkit-line-clamp: 3; }
+.listCard .priceBox { grid-area: price; }
+.listCard .hint { grid-area: hint; }
+.listCard .modeSwitch { grid-area: mode; }
+.listCard .buyRow { grid-area: buy; align-self: end; margin-top: 0; }
+.listCard .addBtn { grid-area: add; }
+
+@keyframes shineSweep {
+    from { transform: translateX(-160%) skewX(-18deg); }
+    to { transform: translateX(300%) skewX(-18deg); }
+}
+
+/* =========================================================
+   Tarjetas compactas según el ancho disponible
+   (grillas de 5-6 columnas en escritorio y 2 columnas en celular)
+   ========================================================= */
+@container (max-width: 252px) {
+    .content { padding: 0.7rem 0.35rem 0.3rem; gap: 0.45rem; }
+    .name { font-size: 0.9rem; }
+    .sku { font-size: 0.58rem; }
+    .priceBox { padding: 0.6rem 0.62rem; }
+    .priceLabel { font-size: 0.56rem; }
+    .priceMain strong { font-size: 1.32rem; }
+    .priceMain span { font-size: 0.66rem; }
+    .weightChip { font-size: 0.62rem; padding: 0.22rem 0.42rem; }
+    .tiers { gap: 0.18rem; margin-top: 0.42rem; padding-top: 0.42rem; }
+    .tierRow { font-size: 0.65rem; }
+    .tierRow em { font-size: 0.58rem; }
+    .hint { font-size: 0.63rem; padding: 0.3rem 0.42rem; }
+    .modeSwitch { padding: 0.2rem; gap: 0.18rem; }
+    .modeBtn { font-size: 0.67rem; padding: 0.38rem 0.2rem; }
+    .qtyControl { height: 34px; }
+    .qtyControl button { width: 26px; font-size: 0.74rem; }
+    .qtyControl input { width: 28px; font-size: 0.8rem; }
+    .lineTotal strong { font-size: 0.9rem; }
+    .addBtn { min-height: 38px; padding: 0.5rem 0.5rem; font-size: 0.68rem; gap: 0.35rem; }
+    .stockBadge, .wholesaleBadge { font-size: 0.56rem; padding: 0.24rem 0.46rem; }
+    .categoryChip { font-size: 0.52rem; padding: 0.22rem 0.45rem; }
+}
+
+@container (max-width: 198px) {
+    .content { padding: 0.6rem 0.25rem 0.25rem; gap: 0.38rem; }
+    .media { border-radius: 13px; }
+    .name { font-size: 0.82rem; min-height: 2.55em; }
+    .priceBox { padding: 0.52rem 0.5rem; border-radius: 12px; }
+    .priceLabel { font-size: 0.52rem; letter-spacing: 0.06em; }
+    .priceMain strong { font-size: 1.16rem; }
+    .priceMain span { font-size: 0.6rem; }
+    .weightChip { display: none; }
+    .tierRow { font-size: 0.6rem; gap: 0.25rem; }
+    .tierRow em { display: none; }
+    .hint { font-size: 0.6rem; padding: 0.26rem 0.35rem; gap: 0.25rem; }
+    .modeBtn { font-size: 0.61rem; padding: 0.34rem 0.1rem; }
+    .qtyControl { height: 30px; }
+    .qtyControl button { width: 22px; font-size: 0.68rem; }
+    .qtyControl input { width: 24px; font-size: 0.76rem; }
+    .lineTotal span { font-size: 0.52rem; }
+    .lineTotal strong { font-size: 0.82rem; }
+    .addBtn { font-size: 0.62rem; min-height: 34px; padding: 0.45rem 0.3rem; gap: 0.25rem; }
+    .addBtn svg { display: none; }
+    .wholesaleBadge { font-size: 0.52rem; padding: 0.2rem 0.4rem; }
+    .wholesaleBadge svg { display: none; }
+}
+
+/* ---------- Responsive lista ---------- */
+@media (max-width: 860px) {
+    .listCard { flex-direction: column; }
+    .listCard .media { width: 100%; aspect-ratio: 16 / 9; min-height: 0; }
+    .listCard .content {
+        display: flex;
+        flex-direction: column;
+        padding: 0.8rem 0.45rem 0.35rem;
+    }
+    .listCard .name { font-size: 1rem; }
+    .listCard .buyRow { margin-top: auto; }
 }

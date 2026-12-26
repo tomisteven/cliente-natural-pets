@@ -1,46 +1,60 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiX, FiMinus, FiPlus, FiTrash2, FiShoppingBag, FiTag, FiCheck, FiAlertCircle } from 'react-icons/fi';
-import { useNavigate, Link } from 'react-router-dom';
+import {
+    FiX, FiMinus, FiPlus, FiTrash2, FiShoppingBag, FiTag, FiCheck, FiAlertCircle, FiArrowRight
+} from 'react-icons/fi';
+import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
-import { useCurrency } from '../../context/CurrencyContext';
 import { formatCurrency } from '../../utils/currencyFormatter';
+import { formatModeLabel } from '../../utils/pricing';
 import discountApi from '../../api/discount.api';
+import ProductThumb from '../ProductThumb/ProductThumb';
 import styles from './CartDrawer.module.css';
-import categoryImages from '../../utils/categoryImages';
 
 const CartDrawer = ({ isOpen, onClose }) => {
     const {
         cart, removeFromCart, updateQuantity, cartTotal,
-        getItemPrice, appliedDiscount, applyDiscount,
-        removeDiscount, getDiscountedTotal
+        getItemPrice, getItemSubtotal, appliedDiscount, applyDiscount,
+        removeDiscount, getDiscountedTotal, hasOnlyLooseKilos, meetsMinimumPurchase,
+        MIN_LOOSE_KILOS_PURCHASE, wholesaleMinQuantity
     } = useCart();
     const { isAuthenticated } = useAuth();
-    const { convertToARS } = useCurrency();
-    const [couponCode, setCouponCode] = useState('');
-    const [status, setStatus] = useState('idle'); // idle, loading, success, error
-    const [errorMessage, setErrorMessage] = useState('');
     const navigate = useNavigate();
+    const [couponCode, setCouponCode] = useState('');
+    const [status, setStatus] = useState('idle'); // idle | loading
+    const [errorMessage, setErrorMessage] = useState('');
 
-    const handleApplyCoupon = async () => {
-        if (!couponCode) return;
+    useEffect(() => {
+        if (!isOpen) return undefined;
+        const onKeyDown = (e) => { if (e.key === 'Escape') onClose(); };
+        document.addEventListener('keydown', onKeyDown);
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.removeEventListener('keydown', onKeyDown);
+            document.body.style.overflow = prevOverflow;
+        };
+    }, [isOpen, onClose]);
+
+    const handleApplyCoupon = async (e) => {
+        e?.preventDefault();
+        const code = couponCode.trim();
+        if (!code) return;
         setStatus('loading');
         setErrorMessage('');
-
         try {
-            // Pasar isAuthenticated para validar cupones mayorista/minorista
-            const response = await discountApi.validate(couponCode, cartTotal, isAuthenticated);
+            const response = await discountApi.validate(code, cartTotal, isAuthenticated);
             if (response.success) {
                 applyDiscount(response.data);
-                setStatus('success');
                 setCouponCode('');
+                toast.success(`Cupón ${response.data.code} aplicado`);
             }
         } catch (err) {
-            setStatus('error');
             setErrorMessage(err.response?.data?.message || 'Cupón inválido');
         } finally {
-            setTimeout(() => setStatus('idle'), 3000);
+            setStatus('idle');
         }
     };
 
@@ -48,6 +62,14 @@ const CartDrawer = ({ isOpen, onClose }) => {
         onClose();
         navigate('/checkout');
     };
+
+    const handleGoCatalog = () => {
+        onClose();
+        navigate('/productos');
+    };
+
+    const discountedTotal = getDiscountedTotal();
+    const belowMinimum = hasOnlyLooseKilos() && !meetsMinimumPurchase(discountedTotal);
 
     return (
         <AnimatePresence>
@@ -60,16 +82,21 @@ const CartDrawer = ({ isOpen, onClose }) => {
                         exit={{ opacity: 0 }}
                         onClick={onClose}
                     />
-                    <motion.div
+                    <motion.aside
                         className={styles.drawer}
                         initial={{ x: '100%' }}
                         animate={{ x: 0 }}
                         exit={{ x: '100%' }}
-                        transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                        transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+                        aria-label="Carrito de compras"
                     >
                         <div className={styles.header}>
-                            <h2 className={styles.title}>Tu Carrito</h2>
-                            <button onClick={onClose} className={styles.closeBtn}>
+                            <div className={styles.headerTitle}>
+                                <FiShoppingBag />
+                                <h2>Tu carrito</h2>
+                                {cart.length > 0 && <span className={styles.countPill}>{cart.length}</span>}
+                            </div>
+                            <button onClick={onClose} className={styles.closeBtn} aria-label="Cerrar carrito">
                                 <FiX />
                             </button>
                         </div>
@@ -77,60 +104,68 @@ const CartDrawer = ({ isOpen, onClose }) => {
                         <div className={styles.itemsList}>
                             {cart.length === 0 ? (
                                 <div className={styles.emptyCart}>
-                                    <FiShoppingBag size={50} style={{ marginBottom: '1rem', opacity: 0.2 }} />
-                                    <p>Tu carrito está vacío</p>
-                                    <button onClick={onClose} className="outline-btn" style={{ marginTop: '2rem' }}>
-                                        Ir a comprar
+                                    <div className={styles.emptyIcon}><FiShoppingBag /></div>
+                                    <h3>Tu carrito está vacío</h3>
+                                    <p>Agregá productos del catálogo para armar tu pedido.</p>
+                                    <button onClick={handleGoCatalog} className="premium-btn">
+                                        Ver catálogo
                                     </button>
                                 </div>
                             ) : (
                                 cart.map((item) => {
                                     const nombre = item.nombre || item.name;
-                                    const imagenes = item.imagenes || item.images;
-                                    const categoria = item.categoria || item.category;
-
-                                    // Use category-based image if available, otherwise look for product images
-                                    const categoryUpper = categoria?.toUpperCase();
-                                    const categoryImage = categoryImages[categoryUpper];
-
-                                    const imageUrl = categoryImage || (Array.isArray(imagenes) && imagenes.length > 0
-                                        ? imagenes[0]
-                                        : (typeof imagenes === 'string' && imagenes.length > 0 ? imagenes : categoryImages['DEFAULT']));
+                                    const isCombo = item.type === 'combo';
+                                    const mode = isCombo ? 'combo' : (item.purchaseMode === 'kilo' ? 'kilo' : 'bag');
+                                    const unit = getItemPrice(item);
+                                    const lineTotal = getItemSubtotal(item);
+                                    const unitShort = mode === 'kilo' ? '/kg' : (mode === 'combo' ? '' : '/bolsa');
+                                    const qtyUnit = mode === 'kilo' ? 'kg' : 'u.';
 
                                     return (
-                                        <div key={`${item._id}-${item.type}`} className={styles.cartItem}>
-                                            <img
-                                                src={imageUrl}
-                                                alt={nombre}
-                                                className={styles.itemImage}
-                                            />
+                                        <div key={`${item._id}-${item.type}-${item.purchaseMode}`} className={styles.cartItem}>
+                                            <div className={styles.itemImage}>
+                                                <ProductThumb product={item} />
+                                            </div>
                                             <div className={styles.itemInfo}>
-                                                <h4 className={styles.itemName}>{nombre}</h4>
-                                                <p className={styles.itemPrice}>
-                                                    {formatCurrency(convertToARS(getItemPrice(item)))}
-                                                </p>
-                                                {item.purchaseMode && (
-                                                    <p className={styles.itemDetail}>
-                                                        {item.purchaseMode === 'bag'
-                                                            ? `Bolsa${item.extraKilos > 0 ? ` + ${item.extraKilos}kg extra` : ''}`
-                                                            : `${item.extraKilos}kg`
-                                                        }
-                                                    </p>
-                                                )}
-                                                <div className={styles.itemActions}>
-                                                    <div className={styles.qtyBtn} onClick={() => updateQuantity(item._id, item.type, item.quantity - 1)}>
-                                                        <FiMinus />
-                                                    </div>
-                                                    <span>{item.quantity}</span>
-                                                    <div className={styles.qtyBtn} onClick={() => updateQuantity(item._id, item.type, item.quantity + 1)}>
-                                                        <FiPlus />
-                                                    </div>
+                                                <div className={styles.itemTop}>
+                                                    <h4 className={styles.itemName}>{nombre}</h4>
                                                     <button
+                                                        type="button"
                                                         className={styles.removeBtn}
-                                                        onClick={() => removeFromCart(item._id, item.type)}
+                                                        onClick={() => removeFromCart(item._id, item.type || 'product', item.purchaseMode)}
+                                                        aria-label={`Quitar ${nombre}`}
                                                     >
                                                         <FiTrash2 />
                                                     </button>
+                                                </div>
+                                                <span className={`${styles.modeChip} ${mode === 'kilo' ? styles.modeKilo : mode === 'combo' ? styles.modeCombo : ''}`}>
+                                                    {isCombo ? 'Combo' : formatModeLabel(mode)}
+                                                </span>
+                                                <p className={styles.itemPrice}>
+                                                    {formatCurrency(unit)} {unitShort}
+                                                    {mode === 'bag' && item.quantity >= wholesaleMinQuantity && Number(item.precioMayor) > 0 && (
+                                                        <span className={styles.wholesaleTag}>mayorista</span>
+                                                    )}
+                                                </p>
+                                                <div className={styles.itemActions}>
+                                                    <div className={styles.qtyBtn}>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => updateQuantity(item._id, item.type || 'product', item.purchaseMode, item.quantity - 1)}
+                                                            aria-label="Restar"
+                                                        >
+                                                            <FiMinus />
+                                                        </button>
+                                                        <span>{item.quantity} {mode === 'kilo' ? 'kg' : ''}</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => updateQuantity(item._id, item.type || 'product', item.purchaseMode, item.quantity + 1)}
+                                                            aria-label="Sumar"
+                                                        >
+                                                            <FiPlus />
+                                                        </button>
+                                                    </div>
+                                                    <strong className={styles.lineTotal}>{formatCurrency(lineTotal)}</strong>
                                                 </div>
                                             </div>
                                         </div>
@@ -143,65 +178,78 @@ const CartDrawer = ({ isOpen, onClose }) => {
                             <div className={styles.footer}>
                                 <div className={styles.discountSection}>
                                     {!appliedDiscount ? (
-                                        <div className={styles.couponInput}>
+                                        <form className={styles.couponInput} onSubmit={handleApplyCoupon}>
                                             <input
                                                 type="text"
                                                 placeholder="Código de cupón"
                                                 value={couponCode}
                                                 onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                                                aria-label="Código de cupón"
                                             />
-                                            <button
-                                                onClick={handleApplyCoupon}
-                                                disabled={status === 'loading'}
-                                            >
-                                                {status === 'loading' ? '...' : <FiTag />}
+                                            <button type="submit" disabled={status === 'loading' || !couponCode.trim()}>
+                                                {status === 'loading' ? '...' : <><FiTag /> Aplicar</>}
                                             </button>
-                                        </div>
+                                        </form>
                                     ) : (
                                         <div className={styles.appliedCoupon}>
                                             <div className={styles.couponLabel}>
-                                                <FiCheck className={styles.checkIcon} />
+                                                <FiCheck />
                                                 <span>{appliedDiscount.code} aplicado</span>
                                             </div>
-                                            <button onClick={removeDiscount} className={styles.removeDiscount}>
-                                                Eliminar
+                                            <button type="button" onClick={removeDiscount} className={styles.removeDiscount}>
+                                                Quitar
                                             </button>
                                         </div>
                                     )}
-                                    {errorMessage && <p className={styles.errorText}>{errorMessage}</p>}
+                                    {errorMessage && <p className={styles.errorText}><FiAlertCircle /> {errorMessage}</p>}
                                 </div>
 
                                 <div className={styles.summary}>
                                     <div className={styles.totalRow}>
                                         <span>Subtotal</span>
-                                        <span>{formatCurrency(convertToARS(cartTotal))}</span>
+                                        <span>{formatCurrency(cartTotal)}</span>
                                     </div>
 
                                     {appliedDiscount && (
                                         <div className={`${styles.totalRow} ${styles.discountRow}`}>
-                                            <span>Descuento</span>
-                                            <span>-{formatCurrency(convertToARS(cartTotal - getDiscountedTotal()))}</span>
+                                            <span>Descuento ({appliedDiscount.code})</span>
+                                            <span>-{formatCurrency(cartTotal - discountedTotal)}</span>
                                         </div>
                                     )}
 
                                     <div className={`${styles.totalRow} ${styles.finalTotal}`}>
                                         <span>Total</span>
-                                        <span>{formatCurrency(convertToARS(getDiscountedTotal()))}</span>
+                                        <span>{formatCurrency(discountedTotal)}</span>
                                     </div>
                                 </div>
 
-                                <button className="premium-btn" style={{ width: '100%' }} onClick={handleCheckout}>
-                                    Finalizar Pedido
+                                {belowMinimum && (
+                                    <p className={styles.minWarning}>
+                                        <FiAlertCircle />
+                                        <span>
+                                            La compra mínima en kilos sueltos es {formatCurrency(MIN_LOOSE_KILOS_PURCHASE)}.
+                                            Te faltan {formatCurrency(MIN_LOOSE_KILOS_PURCHASE - discountedTotal)}.
+                                        </span>
+                                    </p>
+                                )}
+
+                                <button
+                                    type="button"
+                                    className={styles.checkoutBtn}
+                                    onClick={handleCheckout}
+                                    disabled={belowMinimum}
+                                >
+                                    Finalizar pedido <FiArrowRight />
                                 </button>
 
                                 {!isAuthenticated && (
                                     <p className={styles.loyaltyTip}>
-                                        <FiAlertCircle /> <span>Regístrate para acumular puntos de fidelidad.</span>
+                                        <FiAlertCircle /> <span>Ingresá a tu cuenta para sumar puntos con tu compra.</span>
                                     </p>
                                 )}
                             </div>
                         )}
-                    </motion.div>
+                    </motion.aside>
                 </>
             )}
         </AnimatePresence>
