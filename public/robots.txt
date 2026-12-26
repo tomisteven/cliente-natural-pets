@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /checkout
+Disallow: /perfil
+Disallow: /api/
+
+Sitemap: https://cliente-natural-pets.netlify.app/sitemap.xml

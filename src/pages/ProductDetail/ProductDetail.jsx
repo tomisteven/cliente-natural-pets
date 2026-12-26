@@ -12,7 +12,14 @@ import { formatCurrency } from '../../utils/currencyFormatter';
 import { getBagPrice, getKiloPrice, canSellByKilo, hasWholesalePrice } from '../../utils/pricing';
 import ProductThumb from '../../components/ProductThumb/ProductThumb';
 import ProductCard from '../../components/ProductCard/ProductCard';
+import Seo from '../../components/Seo/Seo';
+import { buildProductSchema, buildBreadcrumbs, absoluteUrl, DEFAULT_OG_IMAGE } from '../../utils/seo';
 import styles from './ProductDetail.module.css';
+
+const clip = (text, max = 160) => {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
+};
 
 const ProductDetail = () => {
     const { slug } = useParams();
@@ -68,6 +75,12 @@ const ProductDetail = () => {
     if (loading) {
         return (
             <div className={styles.page}>
+                <Seo
+                    title="Cargando producto... | Natural Pet S.R.L."
+                    description="Cargando el detalle del producto en Natural Pet S.R.L."
+                    path={`/producto/${slug}`}
+                    robots="noindex, follow"
+                />
                 <div className="container">
                     <div className="loader">Cargando producto...</div>
                 </div>
@@ -78,6 +91,12 @@ const ProductDetail = () => {
     if (error || !product) {
         return (
             <div className={styles.page}>
+                <Seo
+                    title="Producto no encontrado | Natural Pet S.R.L."
+                    description="El producto que buscás no está disponible en el catálogo de Natural Pet S.R.L."
+                    path={`/producto/${slug}`}
+                    robots="noindex, nofollow"
+                />
                 <div className="container">
                     <div className={styles.stateCard}>
                         <FiAlertCircle />
@@ -188,8 +207,34 @@ const ProductDetail = () => {
             ? `¡Últimas ${stock} unidades disponibles!`
             : `Stock disponible: ${stock} unidades`;
 
+    // ---------- SEO ----------
+    const basePrice = Number(product.precioMenor) > 0 ? Number(product.precioMenor) : (Number(product.precio) || 0);
+    const autoDescription = `${product.nombre} en Natural Pet S.R.L.${basePrice > 0 ? ` desde ${formatCurrency(basePrice)}` : ''}. ${kiloAvailable ? 'Venta por bolsa cerrada o suelto por kilo. ' : ''}Stock permanente y envíos sin cargo en zona sur.`;
+    const seoDescription = clip(product.descripcion ? `${product.nombre}: ${product.descripcion}` : autoDescription, 160);
+    const seoImage = currentImage
+        ? (/^https?:\/\//i.test(currentImage) ? currentImage : absoluteUrl(currentImage))
+        : absoluteUrl(DEFAULT_OG_IMAGE);
+    const productJsonLd = [
+        buildProductSchema(product),
+        buildBreadcrumbs([
+            { name: 'Inicio', path: '/' },
+            { name: 'Catálogo', path: '/productos' },
+            ...(product.categoria ? [{ name: product.categoria, path: `/productos?categoria=${encodeURIComponent(product.categoria)}` }] : []),
+            { name: product.nombre, path: `/producto/${product.slug}` }
+        ])
+    ];
+
     return (
         <div className={styles.page}>
+            <Seo
+                title={`${product.nombre} | Natural Pet S.R.L.`}
+                description={seoDescription}
+                keywords={`${product.nombre}, ${product.categoria || 'alimento para mascotas'}, precio mayorista, Natural Pet`}
+                path={`/producto/${product.slug}`}
+                image={seoImage}
+                type="product"
+                jsonLd={productJsonLd}
+            />
             <div className="container">
                 <nav className={styles.breadcrumbs} aria-label="Ruta de navegación">
                     <Link to="/">Inicio</Link>

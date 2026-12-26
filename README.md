@@ -52,3 +52,16 @@ src/
 - **Por mayor**: desde `wholesaleMinQuantity` bolsas (Configuración, por defecto 10) se usa `precioMayor`.
 - **Suelto por kilo**: `precioXKilo` o, si está vacío, `precioLista / kilos`.
 - Los totales se recalculan también en el servidor al crear el pedido.
+
+## 🔎 SEO
+- Metadatos únicos por página (title, description, keywords, canonical, robots), Open Graph y Twitter Cards con `src/components/Seo/Seo.jsx`.
+- Datos estructurados JSON-LD: `Organization` + `LocalBusiness` (con sucursales) y `WebSite` en `index.html`; `Product` + `Offer` y `BreadcrumbList` en el detalle; `ItemList` y `BreadcrumbList` en catálogo y combos.
+- `public/robots.txt` (bloquea `/admin`, `/checkout`, `/perfil`), `public/sitemap.xml` con home, catálogo, combos, categorías y todos los productos activos, `public/site.webmanifest`, íconos y `public/og-image.jpg` (1200×630).
+- Páginas privadas (checkout, perfil, admin y 404) salen con `noindex, nofollow`.
+- Enlaces directos al catálogo: `/productos?search=royal` y `/productos?categoria=ACCESORIOS`.
+- **Dominio**: por defecto se usa `https://cliente-natural-pets.netlify.app`. Si usás un dominio propio, definí `VITE_SITE_URL=https://tudominio.com` en Netlify (el build actualiza el HTML estático y el JSON-LD) y regenerá el sitemap con:
+  ```bash
+  SITE_URL=https://tudominio.com SITEMAP_API_URL=https://tu-backend/api npm run seo:sitemap
+  ```
+- `npm run build` ejecuta antes `seo:sitemap` (si la API no responde, conserva el sitemap existente).
+- **Google Search Console**: agregar la propiedad del dominio, verificar (meta tag o DNS), enviar `https://tudominio.com/sitemap.xml` y solicitar la indexación de la home.

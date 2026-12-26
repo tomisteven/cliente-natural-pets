@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { FiPackage, FiGift } from 'react-icons/fi';
 import { getCombos } from '../../api/combo.api';
 import ComboCard from '../../components/ComboCard/ComboCard';
+import Seo from '../../components/Seo/Seo';
+import { buildBreadcrumbs, buildItemListSchema, absoluteUrl } from '../../utils/seo';
 import catalogStyles from '../Products/Products.module.css';
 
 const Combos = () => {
@@ -24,8 +26,31 @@ const Combos = () => {
         return () => { active = false; };
     }, []);
 
+    const combosJsonLd = [
+        buildBreadcrumbs([
+            { name: 'Inicio', path: '/' },
+            { name: 'Combos y ofertas', path: '/combos' }
+        ]),
+        ...(combos.length > 0 ? [
+            buildItemListSchema(
+                combos.map(combo => ({
+                    name: combo.name,
+                    url: absoluteUrl('/combos')
+                })),
+                'Combos y ofertas Natural Pet'
+            )
+        ] : [])
+    ];
+
     return (
         <div className={catalogStyles.page}>
+            <Seo
+                title="Combos y Ofertas Mayoristas para tu Pet Shop | Natural Pet S.R.L."
+                description="Combos armados con los productos más vendidos en alimento para perros y gatos, con descuento sobre el precio de lista. Stockeá tu negocio al mejor precio mayorista con envíos sin cargo en zona sur."
+                keywords="combos de alimento para mascotas, ofertas mayoristas pet shop, packs de alimento para perros, alimento para gatos por mayor, promociones Natural Pet"
+                path="/combos"
+                jsonLd={combosJsonLd}
+            />
             <div className="container">
                 <header className={catalogStyles.header}>
                     <span className={catalogStyles.eyebrow}>Ahorrá comprando en combo</span>

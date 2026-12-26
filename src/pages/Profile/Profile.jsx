@@ -11,6 +11,7 @@ import authApi from '../../api/auth.api';
 import orderApi from '../../api/order.api';
 import { formatCurrency } from '../../utils/currencyFormatter';
 import { formatModeLabel } from '../../utils/pricing';
+import Seo from '../../components/Seo/Seo';
 import styles from './Profile.module.css';
 
 const STATUS_LABELS = {
@@ -75,6 +76,12 @@ const Profile = () => {
 
     return (
         <div className={styles.page}>
+            <Seo
+                title="Mi cuenta | Natural Pet S.R.L."
+                description="Accedé a tu perfil, tus puntos acumulados y el historial de pedidos en Natural Pet S.R.L."
+                path="/perfil"
+                robots="noindex, nofollow"
+            />
             <div className="container">
                 <header className={styles.pageHeader}>
                     <span className={styles.eyebrow}>Mi cuenta</span>

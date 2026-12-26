@@ -8,6 +8,7 @@ import {
 import { createProduct, updateProduct, getProductBySlug } from '../../api/product.api';
 import { getCategories, createCategory } from '../../api/category.api';
 import { useCurrency } from '../../context/CurrencyContext';
+import Seo from '../../components/Seo/Seo';
 import styles from './ProductForm.module.css';
 
 const EMPTY_FORM = {
@@ -176,6 +177,12 @@ const ProductForm = () => {
 
     return (
         <div className={styles.page}>
+            <Seo
+                title={`${isEditing ? 'Editar' : 'Crear'} producto | Panel Natural Pet`}
+                description="Formulario de productos del panel de administración de Natural Pet S.R.L."
+                path={isEditing ? `/admin/editar-producto/${id}` : '/admin/crear-producto'}
+                robots="noindex, nofollow"
+            />
             <div className={styles.topBar}>
                 <div className={`container ${styles.topBarInner}`}>
                     <Link to="/admin/productos" className={styles.backLink}>

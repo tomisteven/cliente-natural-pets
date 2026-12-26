@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import { CartProvider } from './context/CartContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
@@ -12,6 +12,7 @@ import Footer from './components/Footer/Footer';
 import CartDrawer from './components/CartDrawer/CartDrawer';
 import DiscountPopup from './components/DiscountPopup/DiscountPopup';
 import ProtectedRoute from './components/Auth/ProtectedRoute';
+import Seo from './components/Seo/Seo';
 
 // Pages
 import Home from './pages/Home/Home';
@@ -40,6 +41,26 @@ const ScrollToTop = () => {
         window.scrollTo({ top: 0, behavior: 'instant' });
     }, [pathname]);
     return null;
+};
+
+const NotFound = () => {
+    const location = useLocation();
+    return (
+        <>
+            <Seo
+                title="Página no encontrada | Natural Pet S.R.L."
+                description="La página que buscás no existe o fue movida. Volvé al catálogo mayorista de Natural Pet S.R.L."
+                path={location.pathname}
+                robots="noindex, nofollow"
+            />
+            <div style={{ padding: '140px 20px', textAlign: 'center' }}>
+                <p style={{ color: 'var(--secondary-color)', fontWeight: 800, letterSpacing: '0.2em', fontSize: '0.8rem' }}>ERROR 404</p>
+                <h1 style={{ fontSize: '3rem', margin: '0.6rem 0' }}>Página no encontrada</h1>
+                <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>El enlace que seguiste no existe o fue movido.</p>
+                <Link to="/" className="premium-btn">Volver al inicio</Link>
+            </div>
+        </>
+    );
 };
 
 const AppShell = () => {
@@ -104,14 +125,7 @@ const AppShell = () => {
                         </ProtectedRoute>
                     } />
 
-                    <Route path="*" element={
-                        <div style={{ padding: '140px 20px', textAlign: 'center' }}>
-                            <p style={{ color: 'var(--secondary-color)', fontWeight: 800, letterSpacing: '0.2em', fontSize: '0.8rem' }}>ERROR 404</p>
-                            <h1 style={{ fontSize: '3rem', margin: '0.6rem 0' }}>Página no encontrada</h1>
-                            <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>El enlace que seguiste no existe o fue movido.</p>
-                            <a href="/" className="premium-btn">Volver al inicio</a>
-                        </div>
-                    } />
+                    <Route path="*" element={<NotFound />} />
                 </Routes>
             </main>
 

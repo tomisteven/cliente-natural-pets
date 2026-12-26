@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { getProducts } from '../../api/product.api';
 import { getCategories } from '../../api/category.api';
 import { useCurrency } from '../../context/CurrencyContext';
+import Seo from '../../components/Seo/Seo';
+import { buildBreadcrumbs, buildItemListSchema, absoluteUrl } from '../../utils/seo';
 import ProductCard from '../../components/ProductCard/ProductCard';
 import styles from './Products.module.css';
 import { FiSearch, FiGrid, FiList, FiChevronDown, FiX, FiPackage } from 'react-icons/fi';
@@ -9,11 +12,15 @@ import { FiSearch, FiGrid, FiList, FiChevronDown, FiX, FiPackage } from 'react-i
 const LIMIT = 20;
 
 const Products = () => {
+    const [searchParams] = useSearchParams();
+    const querySearch = searchParams.get('search') || '';
+    const queryCategoria = searchParams.get('categoria') || '';
+
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
-    const [search, setSearch] = useState('');
-    const [categoria, setCategoria] = useState('');
+    const [search, setSearch] = useState(querySearch);
+    const [categoria, setCategoria] = useState(queryCategoria);
     const [viewMode, setViewMode] = useState('grid');
     const [categories, setCategories] = useState([]);
     const [page, setPage] = useState(1);
@@ -22,6 +29,12 @@ const Products = () => {
     const requestSeq = useRef(0);
     const { gridColumnsDesktop, gridColumnsMobile } = useCurrency();
     const gridStyle = { '--cols-desktop': gridColumnsDesktop, '--cols-mobile': gridColumnsMobile };
+
+    // Permite enlaces directos del tipo /productos?search=royal o /productos?categoria=ACCESORIOS
+    useEffect(() => {
+        setSearch(prev => (prev === querySearch ? prev : querySearch));
+        setCategoria(prev => (prev === queryCategoria ? prev : queryCategoria));
+    }, [querySearch, queryCategoria]);
 
     const fetchProducts = useCallback(async (targetPage = 1, append = false) => {
         const seq = ++requestSeq.current;
@@ -74,8 +87,31 @@ const Products = () => {
         fetchProducts(page + 1, true);
     };
 
+    const catalogJsonLd = [
+        buildBreadcrumbs([
+            { name: 'Inicio', path: '/' },
+            { name: 'Catálogo', path: '/productos' }
+        ]),
+        ...(products.length > 0 ? [
+            buildItemListSchema(
+                products.slice(0, 20).map(product => ({
+                    name: product.nombre,
+                    url: absoluteUrl(`/producto/${product.slug}`)
+                })),
+                'Catálogo mayorista Natural Pet'
+            )
+        ] : [])
+    ];
+
     return (
         <div className={styles.page}>
+            <Seo
+                title="Catálogo Mayorista de Alimentos y Accesorios para Mascotas | Natural Pet S.R.L."
+                description="Explorá más de 2.000 productos para tu pet shop o veterinaria: alimento para perros y gatos, accesorios y más. Precios por menor, por mayor y sueltos por kilo. Envíos sin cargo en zona sur."
+                keywords="catálogo mayorista mascotas, alimento para perros por mayor, alimento para gatos por mayor, accesorios para mascotas, alimento suelto por kilo, pet shop"
+                path="/productos"
+                jsonLd={catalogJsonLd}
+            />
             <div className="container">
                 <header className={styles.header}>
                     <span className={styles.eyebrow}>Catálogo mayorista</span>

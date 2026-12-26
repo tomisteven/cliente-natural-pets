@@ -6,6 +6,7 @@ import { getCategories } from '../../api/category.api';
 import { getCombos } from '../../api/combo.api';
 import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
+import Seo from '../../components/Seo/Seo';
 import ProductCard from '../../components/ProductCard/ProductCard';
 import ProductThumb from '../../components/ProductThumb/ProductThumb';
 import HeroCarousel from '../../components/HeroCarousel/HeroCarousel';
@@ -158,6 +159,13 @@ const Home = () => {
 
     return (
         <div className={homeStyles.home}>
+            <Seo
+                title="Natural Pet S.R.L. | Distribuidora Mayorista de Alimentos para Mascotas en Zona Sur"
+                description="Comprá alimento y accesorios para mascotas al mejor precio mayorista en Glew, Burzaco, Longchamps, Adrogué, Guernica, A. Korn, San Vicente y Domselaar. Bolsa cerrada, por mayor o suelto por kilo. Envíos sin cargo."
+                keywords="distribuidora mayorista mascotas, alimento para perros, alimento para gatos, accesorios para mascotas, pet shop zona sur, alimento por mayor, alimento por kilo, Glew, Burzaco, Longchamps, Adrogué, Natural Pet"
+                path="/"
+                image="/og-image.jpg"
+            />
             <HeroCarousel />
 
             {/* Franja de confianza */}

@@ -6,6 +6,7 @@ import { createCombo, updateCombo, getComboById } from '../../api/combo.api';
 import { getProducts } from '../../api/product.api';
 import { formatCurrency } from '../../utils/currencyFormatter';
 import SearchableDropdown from '../../components/SearchableDropdown/SearchableDropdown';
+import Seo from '../../components/Seo/Seo';
 import styles from '../Admin/ProductForm.module.css';
 
 const ComboForm = () => {
@@ -138,6 +139,12 @@ const ComboForm = () => {
 
     return (
         <div className={styles.page}>
+            <Seo
+                title={`${isEditing ? 'Editar' : 'Crear'} combo | Panel Natural Pet`}
+                description="Formulario de combos del panel de administración de Natural Pet S.R.L."
+                path={isEditing ? `/admin/editar-combo/${id}` : '/admin/crear-combo'}
+                robots="noindex, nofollow"
+            />
             <div className={styles.topBar}>
                 <div className={`container ${styles.topBarInner}`}>
                     <Link to="/admin/combos" className={styles.backLink}>

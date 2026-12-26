@@ -19,6 +19,7 @@ import { getCategories } from '../../api/category.api';
 import styles from './AdminDashboard.module.css';
 import logo from '../../assets/logosrl.png';
 import TicketPreviewModal from '../../components/admin/TicketPreviewModal';
+import Seo from '../../components/Seo/Seo';
 
 const ADMIN_PRODUCT_LIMIT = 50;
 
@@ -258,6 +259,12 @@ const AdminLayout = () => {
 
     return (
         <div className={styles.admin}>
+            <Seo
+                title={`${meta.title} | Panel de administración — Natural Pet`}
+                description={meta.subtitle || 'Panel de administración de Natural Pet S.R.L.'}
+                path={location.pathname}
+                robots="noindex, nofollow"
+            />
             {sidebarOpen && <div className={styles.sidebarOverlay} onClick={() => setSidebarOpen(false)} />}
 
             <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ''}`}>

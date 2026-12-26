@@ -11,6 +11,7 @@ import { formatCurrency } from '../../utils/currencyFormatter';
 import { getSurchargePercentage, formatModeLabel } from '../../utils/pricing';
 import { buildWhatsAppMessage } from '../../utils/whatsappMessageBuilder';
 import orderApi from '../../api/order.api';
+import Seo from '../../components/Seo/Seo';
 import styles from './Checkout.module.css';
 
 const PAYMENT_OPTIONS = [
@@ -127,12 +128,22 @@ const Checkout = () => {
         }
     };
 
+    const noindexSeo = (
+        <Seo
+            title="Finalizar compra | Natural Pet S.R.L."
+            description="Completá tus datos de contacto y envío para confirmar tu pedido mayorista en Natural Pet S.R.L."
+            path="/checkout"
+            robots="noindex, nofollow"
+        />
+    );
+
     // ---------- Pedido confirmado ----------
     if (placedOrder) {
         const waUrl = buildWhatsAppMessage(placedOrder);
         const itemCount = (placedOrder.items || []).reduce((acc, item) => acc + item.quantity, 0);
         return (
             <div className={styles.page}>
+                {noindexSeo}
                 <div className="container">
                     <div className={styles.successCard}>
                         <span className={styles.successIcon}><FiCheckCircle /></span>
@@ -178,6 +189,7 @@ const Checkout = () => {
     if (cart.length === 0) {
         return (
             <div className={styles.page}>
+                {noindexSeo}
                 <div className="container">
                     <div className={styles.emptyState}>
                         <span className={styles.emptyIcon}><FiShoppingBag /></span>
@@ -193,6 +205,7 @@ const Checkout = () => {
     // ---------- Checkout ----------
     return (
         <div className={styles.page}>
+            {noindexSeo}
             <div className="container">
                 <button type="button" onClick={() => navigate(-1)} className={styles.backLink}>
                     <FiArrowLeft /> Volver
