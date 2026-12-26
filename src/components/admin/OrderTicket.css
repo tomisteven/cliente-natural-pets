@@ -23,7 +23,7 @@
 }
 
 .ticket-header span {
-  font-size: 14px !important;
+  font-size: 12px !important;
 }
 
 .ticket-info {
@@ -37,7 +37,7 @@
 
 .col-desc {
   font-size: 13px !important;
-  max-width: 40mm;
+  max-width: 46mm;
   overflow-wrap: break-word;
   word-wrap: break-word;
   hyphens: auto;
@@ -241,8 +241,55 @@
   line-height: 1.3;
 }
 
-/* Ajustes para impresión */
+/* =============================================
+   IMPRESIÓN DIRECTA (sin ventana emergente)
+   La copia del ticket se monta en <body> como .ticket-print-root.
+   Al imprimir se oculta toda la app y se muestra solo el ticket.
+   ============================================= */
+.ticket-print-root {
+  display: none;
+}
+
 @media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    background: #fff !important;
+    overflow: visible !important;
+  }
+
+  body.printing-ticket > *:not(.ticket-print-root) {
+    display: none !important;
+  }
+
+  body.printing-ticket > .ticket-print-root {
+    display: block !important;
+    width: 80mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-ticket .ticket-print-root .ticket-container {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.printing-ticket .ticket-print-root .item-row,
+  body.printing-ticket .ticket-print-root .ticket-row,
+  body.printing-ticket .ticket-print-root .ticket-order-id,
+  body.printing-ticket .ticket-print-root .totals-section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
   .ticket-order-id {
     background: #000 !important;
     color: #fff !important;

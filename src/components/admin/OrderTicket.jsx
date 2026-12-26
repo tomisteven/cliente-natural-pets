@@ -2,11 +2,11 @@ import React from 'react';
 import './OrderTicket.css';
 import { formatCurrency } from '../../utils/currencyFormatter';
 
-const OrderTicket = ({ order }) => {
+const OrderTicket = ({ order, printableId = 'printable-ticket' }) => {
     if (!order) return null;
 
     return (
-        <div id="printable-ticket" className="ticket-container">
+        <div id={printableId} className="ticket-container">
             <div className="ticket-header">
                 <span className="store-name">NATURAL PET SRL</span>
                 <span>Av. Hipolito Yrigoyen 22061 - GLEW</span><br />
